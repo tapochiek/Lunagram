@@ -12,7 +12,7 @@ target_link_libraries(LunaLifecycle PRIVATE Qt6::Core)
 if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
     if (BUILD_TESTING)
-        find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        find_package(Python3 3.11 EXACT REQUIRED COMPONENTS Interpreter)
         add_test(NAME lunaengine COMMAND ${CMAKE_COMMAND} -E env
             "LUNA_LIFECYCLE_HOST=$<TARGET_FILE:LunaLifecycle>"
             "${Python3_EXECUTABLE}" -I -m unittest discover -v

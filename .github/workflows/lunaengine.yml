@@ -24,17 +24,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-          architecture: x64
-          cache: pip
-          cache-dependency-path: LunaEngine/pyproject.toml
-      - name: Build and install the engine wheel
-        shell: bash
-        run: |
-          python -m pip wheel --no-deps --wheel-dir dist ./LunaEngine
-          python -m pip install dist/*.whl
       - name: Install Qt Core development files on Linux
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qt6-base-dev
@@ -46,6 +35,17 @@ jobs:
           arch: win64_msvc2022_64
           archives: qtbase
           cache: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          architecture: x64
+          cache: pip
+          cache-dependency-path: LunaEngine/pyproject.toml
+      - name: Build and install the engine wheel
+        shell: bash
+        run: |
+          python -m pip wheel --no-deps --wheel-dir dist ./LunaEngine
+          python -m pip install dist/*.whl
       - name: Build Qt lifecycle host
         shell: bash
         run: |
