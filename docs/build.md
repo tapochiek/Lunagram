@@ -9,7 +9,20 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python -I -m lunaengine LunaEngine/tests/fixtures
 ```
 
-On Linux use `python3.11 -m venv .venv` and `.venv/bin/python` for the same commands. The example should print one record with ID `hello_world` and a SHA-256 digest. No Telegram credentials are required. The LunaEngine workflow installs the package on Windows x64 and Linux using CPython 3.11, then runs the tests and the inventory command.
+On Linux use `python3.11 -m venv .venv` and `.venv/bin/python` for the same commands. The example should print one record with ID `hello_world` and a SHA-256 digest. No Telegram credentials are required. The LunaEngine workflow installs the package on Windows x64 and Linux using CPython 3.11, builds the Qt host, then runs the tests and the inventory command.
+
+## Native lifecycle host
+
+Install a Qt 6 desktop development kit with Qt Core, CMake and a C++17 compiler. Use the same compiler ABI as the Qt kit. From a shell with the kit on the CMake search path, configure the host against the Python environment containing the installed wheel. For example, on Windows in a Visual Studio developer PowerShell:
+
+```powershell
+$python = (Resolve-Path .venv/Scripts/python.exe).Path
+cmake -S LunaEngine/native -B out/luna-host "-DPython3_EXECUTABLE=$python" -DCMAKE_BUILD_TYPE=Release
+cmake --build out/luna-host --config Release
+ctest --test-dir out/luna-host -C Release --output-on-failure
+```
+
+On Linux, use the absolute path to the venv's `bin/python` as `Python3_EXECUTABLE`. Supply `-DCMAKE_PREFIX_PATH=<Qt kit>` for a non-system Qt installation. Standalone CTest runs the Python unit tests and native IPC tests against the built executable. The Qt DLLs must be on PATH when running it on Windows. For an existing configured Telegram Desktop build, `-DLUNAGRAM_BUILD_LIFECYCLE_HOST=ON` adds the same optional executable target. The normal application build leaves it off.
 
 ## Desktop build investigation
 

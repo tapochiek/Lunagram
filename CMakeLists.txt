@@ -65,3 +65,8 @@ set(desktop_app_skip_libs
 
 add_subdirectory(cmake)
 add_subdirectory(Telegram)
+
+option(LUNAGRAM_BUILD_LIFECYCLE_HOST "Build the LunaEngine developer lifecycle host" OFF)
+if (LUNAGRAM_BUILD_LIFECYCLE_HOST)
+    add_subdirectory(LunaEngine/native)
+endif()

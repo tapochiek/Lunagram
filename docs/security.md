@@ -1,0 +1,11 @@
+# Execution boundaries
+
+The inspector reads source without executing it. The native developer host runs trusted Python **with the privileges of the current OS user**. Python can read local files (including other applications' data), use the network, start other processes and modify files outside the plugin directory. The process boundary lets the host terminate a failed worker. It does not sandbox the plugin or clean up its external side effects. Descendant processes can outlive a worker.
+
+The host requires an explicit SHA-256 approval. The worker hashes and parses one bounded snapshot before compiling that snapshot. The digest binds the selected file contents only. It authenticates neither an author nor the installed interpreter, standard library, native extensions, or SDK. Use a trusted Python installation, dependency environment and log directory. The developer workflow supports a single selected file and performs no installation, auto-enable or update.
+
+Explicit exteraGram targets, out-of-range Lunagram constraints, and app/SDK constraints with an unverified target are rejected. An unmarked plugin with no version constraints can use the minimal lifecycle. Nonempty permission and dependency requests are rejected before import because the host supplies no account capabilities or dependency installer. These checks govern the bridge. Ordinary OS operations performed by Python remain possible.
+
+The worker receives a reduced process environment, inherited control pipes and paths chosen by the developer. The C++ host accepts a fixed vocabulary of status records and enforces transition deadlines. The host exposes no session credentials or commands to access Telegram. A compromised worker could forge its own status or modify its own logs. A successful cycle establishes execution behavior only.
+
+SDK logging records the timestamp, level and plugin identifier. Formatting limits each entry to 4 KiB. The rotating handler targets 64 KiB per file and keeps one backup. Plugin exceptions include tracebacks. The developer chooses the log directory. Avoid logging secrets, tokens, private messages or user content. Release work includes a platform isolation assessment, trusted runtime packaging, native consent UI and process-tree management.
