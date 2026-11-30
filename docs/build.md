@@ -1,0 +1,20 @@
+# Building and testing the foundation
+
+Install the development package in a fresh CPython 3.11 environment from the repository root. PowerShell example for Windows x64:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python -m pip install ./LunaEngine
+.\.venv\Scripts\python -I -m unittest discover -s LunaEngine/tests -v
+.\.venv\Scripts\python -I -m lunaengine LunaEngine/tests/fixtures
+```
+
+On Linux use `python3.11 -m venv .venv` and `.venv/bin/python` for the same commands. The example should print one record with ID `hello_world` and a SHA-256 digest. No Telegram credentials are required. The LunaEngine workflow installs the package on Windows x64 and Linux using CPython 3.11, then runs the tests and the inventory command.
+
+## Desktop build investigation
+
+The inherited Windows build requires recursive submodules, prepared native dependencies, Visual Studio 2026, Windows SDK 10.0.26100.0 and toolset 14.44 for x64. Upstream uses Python 3.10 for build tooling. The plugin interpreter is a separate dependency. The Windows workflow prepares dependencies, uses caches, invokes configure.bat and builds with CMake. Its matrix includes extra architectures, two generators and a Depot runner for x64 PR builds. That runner requires access from the fork. The inspector workflow uses standard hosted runners. [Upstream build instructions](building-win.md) · [Inherited workflow](../.github/workflows/win.yml)
+
+For an eventual release job, obtain the project's own app credentials and store them in the repository's **Settings → Secrets and variables → Actions** as `TDESKTOP_API_ID` and `TDESKTOP_API_HASH`. Pass them to the matching CMake options in a trusted build job. Values embedded in distributed binaries can be recovered. The inspection workflow uses neither secret. [Telegram API credentials](api_credentials.md)
+
+A Lunagram distribution still requires a verified bundled Python runtime, a separate installer and profile, update infrastructure and testing on the target hardware. The inherited Debug artifacts use upstream branding and updater configuration. They are unsuitable for distribution as Lunagram releases.
