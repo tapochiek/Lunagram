@@ -1,8 +1,7 @@
-name: LunaEngine inspection
+name: LunaEngine foundation
 
 on:
   pull_request:
-    branches: [dev]
     paths:
       - 'LunaEngine/**'
       - '.github/workflows/lunaengine.yml'
@@ -17,31 +16,47 @@ permissions:
   contents: read
 
 jobs:
-  inspect:
+  lifecycle:
     strategy:
       matrix:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           architecture: x64
           cache: pip
           cache-dependency-path: LunaEngine/pyproject.toml
-      - name: Build and install the inspector wheel
+      - name: Build and install the engine wheel
         shell: bash
         run: |
           python -m pip wheel --no-deps --wheel-dir dist ./LunaEngine
           python -m pip install dist/*.whl
-      - run: python -I -m unittest discover -s LunaEngine/tests -v
+      - name: Install Qt Core development files on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qt6-base-dev
+      - name: Install Qt Core development files on Windows
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          archives: qtbase
+          cache: true
+      - name: Build Qt lifecycle host
+        shell: bash
+        run: |
+          cmake -S LunaEngine/native -B lifecycle-build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(python -c 'import sys; print(sys.executable)')"
+          cmake --build lifecycle-build --config Release
+      - run: ctest --test-dir lifecycle-build -C Release --output-on-failure
       - run: python -I -m lunaengine LunaEngine/tests/fixtures
-      - name: Upload tested inspector wheel
+      - name: Upload tested engine wheel
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: lunaengine-inspector
+          name: lunaengine-foundation
           path: dist/*.whl
           if-no-files-found: error

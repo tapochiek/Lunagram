@@ -1,0 +1,13 @@
+from logging import Logger
+from typing import Mapping
+
+class BasePlugin:
+    id: str
+    name: str
+    version: str
+    metadata: Mapping[str, object]
+    logger: Logger
+    def on_plugin_load(self) -> None: ...
+    def on_plugin_unload(self) -> None: ...
+    def create_settings(self) -> list: ...
+    def log(self, message: str) -> None: ...

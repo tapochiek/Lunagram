@@ -1,6 +1,6 @@
 # Single-file plugin inspection
 
-Run `python -I -m lunaengine DIRECTORY` after installing the development package. It inventories direct children ending in `.py` or `.plugin` (case-insensitive). Both contain UTF-8 Python source. The checked-in fixture is an input to this tool. It imports the public Android SDK in its source text and can be inspected without that SDK being installed.
+Run `python -I -m lunaengine DIRECTORY` after installing the development package. It inventories direct children ending in `.py` or `.plugin` (case-insensitive). Both contain UTF-8 Python source. The checked-in fixture is an input to this tool. Its source imports the public base_plugin module. Inspection does not import that module.
 
 Each JSON record contains the filename and either a diagnostic or metadata, a version status and the SHA-256 of the bytes inspected. All contenders in a case-insensitive ID collision carry an error. Filenames determine display order only. Exit status 0 indicates a completed inventory without file errors, 1 indicates file errors, and 2 indicates a directory or command-line error. A version mismatch is a successful inspection.
 
@@ -27,7 +27,7 @@ Categories are `appearance`, `chats`, `media`, `privacy`, `tools`, `integrations
 
 The initial permission vocabulary comprises `messages.read`, `messages.send`, `messages.edit`, `messages.delete`, `history.read`, `account.read`, `users.read`, `media.access`, `ui.modify`, `clipboard.access` and `api.request`. Unknown names produce a diagnostic.
 
-Explicit Lunagram targets receive `in-range` or `out-of-range` for their declared app and SDK constraints. Both development versions currently identify as `0.1.0.dev0`, with prereleases included in comparisons. For example, `>=0.1.0` excludes this development build. All other targets return `unverified`. An in-range result describes only the declared version ranges. Source inspection does not test imports or runtime behavior.
+Explicit Lunagram targets receive `in-range` or `out-of-range` for their declared app and SDK constraints. The development app version is `0.1.0.dev0` and the LunaAPI version is `0.1.0.dev1`. Comparisons include prereleases. For example, `>=0.1.0` excludes this development build. All other targets return `unverified`. An in-range result describes only the declared version ranges. Source inspection does not test imports or runtime behavior.
 
 ## Inspection protocol 1
 

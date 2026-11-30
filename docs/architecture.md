@@ -1,6 +1,6 @@
 # LunaEngine foundation
 
-The implemented entry point is the standalone source inspector. The following desktop design is based on Lunagram `dev` at `c73cc479c9fb6cb5ac2102933aebb97f5561af50`. The inspector is invoked only on demand, uses private inherited pipes and requires no Telegram account. Its limits and wire format are documented in [metadata.md](metadata.md).
+The standalone inspector inventories files. The Qt developer host exercises the lifecycle of one approved plugin. The following desktop design is based on Lunagram `dev` at `c73cc479c9fb6cb5ac2102933aebb97f5561af50`. The inspector is invoked only on demand, uses private inherited pipes and requires no Telegram account. Its limits and wire format are documented in [metadata.md](metadata.md).
 
 ## Runtime decision
 
@@ -33,4 +33,12 @@ Paths below are relative to `Telegram/SourceFiles`. These are integration candid
 
 The inspection pipe accepts one source blob. Only the parent and its specifically launched inspector inherit the relevant pipe ends. There is no command channel from a plugin into the application. A future runtime needs separate per-worker endpoints, authenticated sessions, message and queue limits, deadline enforcement, and C++ authorization of every account operation. The inspector protocol must stay independent of the protocol that grants those capabilities.
 
-A worker running ordinary Python with the user's Windows token can read local files, access the network and start other processes. Killing that worker releases its interpreter but does not undo those effects or guarantee cleanup of descendants. Before executing third-party code, evaluate restricted tokens or AppContainer together with a Job Object for process-tree and resource control. Keep plugin enablement opt-in and explain the privileges in the installation UI. The current inspector grants no runtime permissions.
+A worker running ordinary Python with the user's Windows token can read local files, access the network and start other processes. Killing that worker releases its interpreter but does not undo those effects or guarantee cleanup of descendants. The developer host runs trusted code with ordinary user privileges. Evaluate restricted tokens or AppContainer together with a Job Object for process-tree and resource control before offering third-party plugin installation. Keep plugin enablement opt-in and explain the privileges in the installation UI. The current inspector grants no runtime permissions.
+
+## Implemented lifecycle bridge
+
+The optional `LunaLifecycle` build target drives the same C++ `Luna::Lifecycle` object through initial load, disable and optional reload. It starts one QProcess on demand. A second enable on that object while busy is rejected. QProcess notifications and single-shot Qt timers drive all transitions. A successful load leaves the worker active until the host closes its input channel. The developer executable requests disable immediately after observing the loaded signal.
+
+The child opens the plugin once, validates the digest of that snapshot, checks metadata and executes those same bytes. The normalized module identity survives the display-name declaration so Python class registration works. The worker accepts EOF as the disable request. Each reply is one short ASCII line with prefix `LUNA/1`. Success requires a `LOADED` reply, a host disable request, an `UNLOADED` reply and a clean process exit. Exceptions produce a failure code and a plugin-scoped traceback. A timeout kills the worker, including when a non-daemon thread prevents process exit after a successful unload callback. The host reports failure only after the worker finishes or fails to start.
+
+The two inherited anonymous pipes associate replies with the launched worker. The worker detaches its usual stdin/stdout/stderr before importing plugin code. There are no network listeners, session handles or Telegram commands in this protocol. Control-channel possession gives no app or account privileges. The native developer executable runs separately from the Telegram UI. Application lifecycle ownership, consent dialogs and runtime distribution are future integration work. [Developer workflow](plugin-development.md) · [Execution boundaries](security.md)
