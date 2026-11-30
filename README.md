@@ -1,4 +1,14 @@
-# [Telegram Desktop][telegram_desktop] – Official Messenger
+# Lunagram
+
+Your Telegram. Your rules.
+
+Lunagram is a desktop client project based on Telegram Desktop. Development targets Windows x64. The first LunaEngine component inventories Python plugin files before installation. Run it with CPython 3.11 using the [developer instructions](docs/build.md). The desktop application does not yet load plugins.
+
+- [Architecture and integration points](docs/architecture.md)
+- [Plugin metadata and inspection protocol](docs/metadata.md)
+- [exteraGram SDK compatibility](docs/compatibility.md)
+
+## Upstream Telegram Desktop
 
 This is the complete source code and the build instructions for the official [Telegram][telegram] messenger desktop client, based on the [Telegram API][telegram_api] and the [MTProto][telegram_proto] secure protocol.
 

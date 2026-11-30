@@ -1,0 +1,14 @@
+from base_plugin import BasePlugin
+
+__id__ = "hello_world"
+__name__ = "Hello World"
+__description__ = "Single-file plugin for the LunaEngine inspection example."
+__author__ = "Lunagram"
+__version__ = "1.0"
+__platform__ = "lunagram"
+__category__ = ["tools"]
+
+
+class HelloWorldPlugin(BasePlugin):
+    def on_plugin_load(self):
+        self.logger.info("Hello from Lunagram")
