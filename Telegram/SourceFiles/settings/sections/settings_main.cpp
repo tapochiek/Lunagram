@@ -7,6 +7,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/sections/settings_main.h"
 
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+#include "settings/sections/settings_plugins.h"
+#endif
+
 #include "api/api_cloud_password.h"
 #include "api/api_credits.h"
 #include "api/api_global_privacy.h"
@@ -431,6 +435,15 @@ void BuildSectionButtons(SectionBuilder &builder) {
 			.shown = std::move(shownProducer),
 		});
 	}
+
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+	builder.addSectionButton({
+		.title = PluginsTitle(),
+		.targetSection = PluginsId(),
+		.icon = { &st::menuIconManage },
+		.keywords = { u"plugins"_q, u"LunaEngine"_q },
+	});
+#endif
 
 	builder.addSectionButton({
 		.title = tr::lng_settings_advanced(),

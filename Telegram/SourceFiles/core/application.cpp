@@ -7,6 +7,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/application.h"
 
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+#include "native/lifecycle.h"
+#endif
+
 #include "data/data_abstract_structure.h"
 #include "data/data_channel.h"
 #include "data/data_forum.h"
@@ -158,6 +162,9 @@ Application *Application::Instance = nullptr;
 const char kOptionSkipUrlSchemeRegister[] = "skip-url-scheme-register";
 
 struct Application::Private {
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+	std::unique_ptr<Luna::Lifecycle> plugins;
+#endif
 	base::Timer quitTimer;
 	UiIntegration uiIntegration;
 	Settings settings;
@@ -288,6 +295,9 @@ Application::~Application() {
 	closeAdditionalWindows();
 
 	_private->proxyRotation = nullptr;
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+	_private->plugins.reset();
+#endif
 	_domain->finish();
 	MTP::WebProxy::Transport::Shutdown();
 
@@ -2108,8 +2118,25 @@ void QuitAttempt() {
 	}
 }
 
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+Luna::Lifecycle &Application::pluginLifecycle() {
+	if (!_private->plugins) {
+		_private->plugins = std::make_unique<Luna::Lifecycle>();
+		connect(_private->plugins.get(), &Luna::Lifecycle::stopped,
+			this, &Application::quitPreventFinished, Qt::QueuedConnection);
+	}
+	return *_private->plugins;
+}
+#endif
+
 bool Application::readyToQuit() {
 	auto prevented = false;
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+	if (_private->plugins && _private->plugins->busy()) {
+		prevented = true;
+		_private->plugins->disable();
+	}
+#endif
 	if (_calls->isQuitPrevent()) {
 		prevented = true;
 	}

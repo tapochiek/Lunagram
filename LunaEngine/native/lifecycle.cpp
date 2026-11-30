@@ -21,6 +21,8 @@ Lifecycle::Lifecycle(int timeoutMs) {
 		if (error == QProcess::FailedToStart) {
 			_deadline.stop();
 			_state = State::Idle;
+			_path.clear();
+			Q_EMIT changed();
 			Q_EMIT stopped(QStringLiteral("Could not start the Python worker."));
 		}
 	});
@@ -56,6 +58,7 @@ bool Lifecycle::enable(
 	}
 	_worker.setProcessEnvironment(environment);
 	_state = State::Loading;
+	_path = QFileInfo(plugin).absoluteFilePath();
 	_acknowledged = false;
 	_failure.clear();
 	_pending.clear();
@@ -64,6 +67,7 @@ bool Lifecycle::enable(
 		"-I", "-m", "lunaengine.lifecycle", QFileInfo(plugin).absoluteFilePath(),
 		approvedDigest, QFileInfo(logDirectory).absoluteFilePath(),
 	});
+	Q_EMIT changed();
 	return true;
 }
 
@@ -128,6 +132,8 @@ void Lifecycle::finish(int exitCode, QProcess::ExitStatus status) {
 		error = QStringLiteral("Worker exited without completing the lifecycle.");
 	}
 	_state = State::Idle;
+	_path.clear();
+	Q_EMIT changed();
 	Q_EMIT stopped(error);
 }
 

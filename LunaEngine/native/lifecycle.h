@@ -18,8 +18,11 @@ public:
 		const QString &approvedDigest,
 		const QString &logDirectory);
 	void disable();
+	bool busy() const { return _state != State::Idle; }
+	QString pluginPath() const { return _path; }
 
 Q_SIGNALS:
+	void changed();
 	void enabled();
 	void stopped(QString error);
 
@@ -34,6 +37,7 @@ private:
 	State _state = State::Idle;
 	QByteArray _pending;
 	QString _failure;
+	QString _path;
 	bool _acknowledged = false;
 };
 

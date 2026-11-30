@@ -9476,3 +9476,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_story_music_add_to_profile" = "Add to Profile";
 
 // Keys finished
+
+"lng_luna_title" = "Plugins";
+"lng_luna_choose" = "Choose a plugin file";
+"lng_luna_stop" = "Disable plugin";
+"lng_luna_enable" = "Run this plugin";
+"lng_luna_idle" = "No plugin is running.";
+"lng_luna_review" = "Review plugin";
+"lng_luna_trust" = "Only run code you trust. This plugin can read local files, use the network and start programs with your permissions.";
+"lng_luna_no_access" = "Requested LunaAPI permissions and dependencies: none.";
+"lng_luna_blocked" = "This plugin requests an unsupported target, permission or dependency.";
+"lng_luna_bad_file" = "Could not inspect this plugin file.";
+"lng_luna_runtime_missing" = "The LunaEngine runtime is missing from the application directory.";
+"lng_luna_failed" = "The plugin stopped with an error.";

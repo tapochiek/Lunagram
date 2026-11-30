@@ -13,6 +13,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 class History;
 
+namespace Luna {
+class Lifecycle;
+} // namespace Luna
+
 namespace base {
 class BatterySaving;
 } // namespace base
@@ -142,6 +146,9 @@ public:
 	~Application();
 
 	void run();
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+	[[nodiscard]] Luna::Lifecycle &pluginLifecycle();
+#endif
 
 	[[nodiscard]] Platform::Integration &platformIntegration() const {
 		return *_platformIntegration;
