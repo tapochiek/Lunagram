@@ -1,5 +1,7 @@
 # Run a first plugin
 
+On Windows a portable [Plugin Workbench](plugin-workbench.md) can create, preview, enable and disable plugins without a compiler.
+
 Build the development wheel and Qt host using [the build instructions](build.md). The existing [hello_world.plugin](../LunaEngine/tests/fixtures/hello_world.plugin) demonstrates both lifecycle callbacks. It imports `BasePlugin` from `base_plugin`, declares metadata at module scope and logs through `self.logger`. The same source can use the `.py` extension.
 
 1. Run `python -I -m lunaengine LunaEngine/tests/fixtures` using the installed environment.
