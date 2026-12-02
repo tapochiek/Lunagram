@@ -30,10 +30,7 @@ if (LUNAGRAM_DESKTOP_PLUGINS)
         settings/sections/settings_plugins.cpp
         settings/sections/settings_plugins.h)
     target_link_libraries(Telegram PRIVATE luna_runtime)
-    qt6_add_resources(Telegram luna_plugin_strings
-        PREFIX "/lunagram"
-        BASE "${res_loc}/langs"
-        FILES "${res_loc}/langs/lunagram_ru.strings")
+    nice_target_sources(Telegram ${res_loc} PRIVATE qrc/telegram/lunagram.qrc)
 endif()
 
 include(cmake/telegram_options.cmake)

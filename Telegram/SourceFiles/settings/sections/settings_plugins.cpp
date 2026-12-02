@@ -3,6 +3,7 @@
 #include "core/application.h"
 #include "core/file_utilities.h"
 #include "lang/lang_file_parser.h"
+#include "native/example_plugin.h"
 #include "native/lifecycle.h"
 #include "native/preview.h"
 #include "settings/settings_common_session.h"
@@ -11,12 +12,15 @@
 #include "ui/vertical_list.h"
 #include "ui/widgets/buttons.h"
 #include "ui/wrap/vertical_layout.h"
+#include "window/window_controller.h"
 #include "window/window_session_controller.h"
 
 #include "styles/style_settings.h"
 
 #include <QtCore/QCoreApplication>
+#include <QtCore/QDir>
 #include <QtCore/QFileInfo>
+#include <QtGui/QDesktopServices>
 #include <QtCore/QJsonArray>
 #include <QtCore/QLocale>
 #include <QtCore/QStandardPaths>
@@ -56,40 +60,71 @@ QString PythonPath() {
 #endif
 }
 
-class Plugins final : public Section<Plugins> {
+QString LogDirectory() {
+	const auto root = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+	return root.isEmpty() ? QString() : root + u"/Lunagram/plugins/logs"_q;
+}
+
+class PluginControls final : public Ui::VerticalLayout {
 public:
-	Plugins(QWidget *parent, not_null<Window::SessionController*> controller);
-	rpl::producer<QString> title() override { return PluginsTitle(); }
+	PluginControls(QWidget *parent, not_null<Window::Controller*> window);
 
 private:
 	void choose();
+	void inspect(const QString &path);
 	void review(const QJsonObject &manifest);
 
+	not_null<Window::Controller*> _window;
+	Ui::SettingsButton *_create = nullptr;
 	Ui::SettingsButton *_choose = nullptr;
 	Luna::Preview _preview;
 	QString _path;
 	rpl::variable<QString> _status;
 };
 
-Plugins::Plugins(QWidget *parent, not_null<Window::SessionController*> controller)
-: Section(parent, controller) {
-	const auto content = Ui::CreateChild<Ui::VerticalLayout>(this);
-	Ui::AddSkip(content);
-	_choose = AddButtonWithIcon(content, Label(tr::lng_luna_choose), st::settingsButtonNoIcon);
-	const auto stop = AddButtonWithIcon(content, Label(tr::lng_luna_stop), st::settingsButtonNoIcon);
-	Ui::AddDividerText(content, _status.value());
-	Ui::ResizeFitChild(this, content);
+PluginControls::PluginControls(QWidget *parent, not_null<Window::Controller*> window)
+: VerticalLayout(parent)
+, _window(window) {
+	Ui::AddSkip(this);
+	_create = AddButtonWithIcon(this, Label(tr::lng_luna_create), st::settingsButtonNoIcon);
+	_choose = AddButtonWithIcon(this, Label(tr::lng_luna_choose), st::settingsButtonNoIcon);
+	const auto stop = AddButtonWithIcon(this, Label(tr::lng_luna_stop), st::settingsButtonNoIcon);
+	const auto logs = AddButtonWithIcon(this, Label(tr::lng_luna_logs), st::settingsButtonNoIcon);
+	Ui::AddDividerText(this, _status.value());
+	logs->setClickedCallback([=] {
+		const auto path = LogDirectory();
+		if (path.isEmpty() || !QDir(path).exists()
+			|| !QDesktopServices::openUrl(QUrl::fromLocalFile(path))) {
+			_window->showToast(Text(tr::lng_luna_no_logs));
+		}
+	});
+	_create->setClickedCallback([=] {
+		FileDialog::GetWritePath(this, Text(tr::lng_luna_create), u"Python (*.plugin *.py)"_q,
+			u"hello_world.plugin"_q, crl::guard(this, [=](QString &&path) {
+				if (!path.isEmpty() && !Core::Quitting()) {
+					if (Luna::CreateExamplePlugin(path)) {
+						inspect(path);
+					} else {
+						_window->showToast(Text(tr::lng_luna_create_failed));
+					}
+				}
+			}));
+	});
 
 	const auto runtime = &Core::App().pluginLifecycle();
 	const auto refresh = [=] {
+		_create->setDisabled(runtime->busy() || !_path.isEmpty());
 		_choose->setDisabled(runtime->busy() || !_path.isEmpty());
 		stop->setDisabled(!runtime->busy());
 		_status = runtime->busy() ? QFileInfo(runtime->pluginPath()).fileName() : Text(tr::lng_luna_idle);
 	};
 	connect(runtime, &Luna::Lifecycle::changed, this, refresh);
+	connect(runtime, &Luna::Lifecycle::enabled, this, [=] {
+		_window->showToast(Text(tr::lng_luna_running));
+	});
 	connect(runtime, &Luna::Lifecycle::stopped, this, [=](const QString &error) {
 		if (!error.isEmpty() && !Core::Quitting()) {
-			controller->showToast(Text(tr::lng_luna_failed) + u" "_q + error);
+			_window->showToast(Text(tr::lng_luna_failed) + u" "_q + error);
 		}
 	});
 	connect(&_preview, &Luna::Preview::finished, this, [=](const QJsonObject &manifest) {
@@ -102,29 +137,39 @@ Plugins::Plugins(QWidget *parent, not_null<Window::SessionController*> controlle
 	refresh();
 }
 
-void Plugins::choose() {
+void PluginControls::choose() {
 	if (!QFileInfo(PythonPath()).isExecutable()) {
-		controller()->showToast(Text(tr::lng_luna_runtime_missing));
+		_window->showToast(Text(tr::lng_luna_runtime_missing));
 		return;
 	}
 	FileDialog::GetOpenPath(this, Text(tr::lng_luna_choose), u"Python (*.py *.plugin)"_q,
 		crl::guard(this, [=](FileDialog::OpenResult &&result) {
-			if (result.paths.size() == 1 && _path.isEmpty() && !Core::Quitting()) {
-				_path = result.paths.front();
-				_choose->setDisabled(true);
-				if (!_preview.start(PythonPath(), _path)) {
-					_path.clear();
-					_choose->setDisabled(Core::App().pluginLifecycle().busy());
-				}
+			if (result.paths.size() == 1) {
+				inspect(result.paths.front());
 			}
 		}));
 }
 
-void Plugins::review(const QJsonObject &manifest) {
+void PluginControls::inspect(const QString &path) {
+	if (!_path.isEmpty() || Core::Quitting() || Core::App().pluginLifecycle().busy()) {
+		return;
+	}
+	if (!QFileInfo(PythonPath()).isExecutable()) {
+		_window->showToast(Text(tr::lng_luna_runtime_missing));
+		return;
+	}
+	if (_preview.start(PythonPath(), path)) {
+		_path = path;
+		_create->setDisabled(true);
+		_choose->setDisabled(true);
+	}
+}
+
+void PluginControls::review(const QJsonObject &manifest) {
 	if (Core::Quitting()) {
 		return;
 	} else if (manifest.isEmpty()) {
-		controller()->showToast(Text(tr::lng_luna_bad_file));
+		_window->showToast(Text(tr::lng_luna_bad_file));
 		return;
 	}
 	const auto path = _path;
@@ -139,19 +184,19 @@ void Plugins::review(const QJsonObject &manifest) {
 				details.push_back(item.toString());
 			}
 		}
-		controller()->show(Ui::MakeInformBox({
+		_window->show(Ui::MakeInformBox({
 			.text = Text(tr::lng_luna_blocked) + u"\n"_q + identity + u"\n"_q + details.join(u", "_q),
 		}));
 		return;
 	}
-	controller()->show(Ui::MakeConfirmBox({
+	_window->show(Ui::MakeConfirmBox({
 		.text = Text(tr::lng_luna_trust) + u"\n\n"_q + identity
 			+ u"\n\n"_q + Text(tr::lng_luna_no_access),
 		.confirmed = crl::guard(this, [=] {
-			const auto data = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+			const auto data = LogDirectory();
 			if (!Core::Quitting() && (data.isEmpty() || !Core::App().pluginLifecycle().enable(
-					PythonPath(), path, digest, data + u"/Lunagram/plugins/logs"_q))) {
-				controller()->showToast(Text(tr::lng_luna_failed));
+					PythonPath(), path, digest, data))) {
+				_window->showToast(Text(tr::lng_luna_failed));
 			}
 		}),
 		.confirmText = Label(tr::lng_luna_enable),
@@ -159,7 +204,22 @@ void Plugins::review(const QJsonObject &manifest) {
 	}));
 }
 
+class Plugins final : public Section<Plugins> {
+public:
+	Plugins(QWidget *parent, not_null<Window::SessionController*> controller)
+	: Section(parent, controller) {
+		const auto content = Ui::CreateChild<Ui::VerticalLayout>(this);
+		AddPluginControls(content, &controller->window());
+		Ui::ResizeFitChild(this, content);
+	}
+	rpl::producer<QString> title() override { return PluginsTitle(); }
+};
+
 } // namespace
+
+void AddPluginControls(not_null<Ui::VerticalLayout*> content, not_null<Window::Controller*> window) {
+	content->add(object_ptr<PluginControls>(content, window));
+}
 
 Type PluginsId() {
 	return Plugins::Id();
