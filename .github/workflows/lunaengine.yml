@@ -64,6 +64,18 @@ jobs:
           cmake --build lifecycle-build --config Release
       - run: ctest --test-dir lifecycle-build -C Release --output-on-failure
       - run: python -I -m lunaengine LunaEngine/tests/fixtures
+      - name: Assemble and test the portable plugin workbench
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./LunaEngine/build-tools/windows-workbench.ps1 -Build lifecycle-build/Release -Runtime "$env:RUNNER_TEMP/lunagram-runtime" -Destination staging/workbench
+      - name: Upload the portable plugin workbench
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lunagram-plugin-workbench-windows-x64
+          path: staging/workbench/
+          if-no-files-found: error
       - name: Upload tested engine wheel
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
