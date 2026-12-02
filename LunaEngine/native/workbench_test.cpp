@@ -18,6 +18,8 @@ private Q_SLOTS:
 		const auto path = dir.filePath("my plugin.plugin");
 		Luna::Workbench window(qEnvironmentVariable("LUNA_TEST_PYTHON"), dir.path());
 		window.show();
+		QVERIFY(!window.createPlugin(dir.filePath("sample.txt")));
+		QVERIFY(!QFileInfo::exists(dir.filePath("sample.txt")));
 		QVERIFY(window.createPlugin(path));
 		QFile source(path);
 		QVERIFY(source.open(QIODevice::ReadWrite));

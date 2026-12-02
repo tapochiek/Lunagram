@@ -1,5 +1,7 @@
 #include "workbench.h"
 
+#include "example_plugin.h"
+
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtGui/QCloseEvent>
@@ -78,13 +80,8 @@ void Workbench::setSelecting(bool allowed) {
 }
 
 bool Workbench::createPlugin(const QString &path) {
-	if (!QFile::copy(":/examples/hello_world.plugin", path)) {
-		_status->setText(tr("Could not create the file. Choose a new, writable filename."));
-		return false;
-	}
-	// Resource files are read-only. The user's copy is an editable source file.
-	if (!QFile::setPermissions(path, QFile::permissions(path) | QFile::WriteOwner)) {
-		_status->setText(tr("The template was copied but could not be made writable."));
+	if (!CreateExamplePlugin(path)) {
+		_status->setText(tr("Choose a new, writable .plugin or .py file."));
 		return false;
 	}
 	return true;

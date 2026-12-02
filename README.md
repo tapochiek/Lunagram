@@ -4,6 +4,7 @@ Your Telegram. Your rules.
 
 Lunagram is a desktop client project based on Telegram Desktop. Development targets Windows x64. LunaEngine can inspect Python plugin files and run trusted single-file plugins in a dedicated CPython 3.11 worker. A native Qt developer host exercises enable, disable and reload. Desktop builds configured with LUNAGRAM_DESKTOP_PLUGINS expose Settings → Plugins for review, approval and session-only execution. Windows x64 runtime bundles are built in CI. [Build instructions](docs/build.md) · [Run a plugin](docs/plugin-development.md)
 
+- [Create and run a plugin with the Windows x64 workbench](docs/plugin-workbench.md)
 - [Architecture and integration points](docs/architecture.md)
 - [Plugin metadata and inspection protocol](docs/metadata.md)
 - [exteraGram SDK compatibility](docs/compatibility.md)

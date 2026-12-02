@@ -9489,3 +9489,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_luna_bad_file" = "Could not inspect this plugin file.";
 "lng_luna_runtime_missing" = "The LunaEngine runtime is missing from the application directory.";
 "lng_luna_failed" = "The plugin stopped with an error.";
+"lng_luna_create" = "Create example plugin";
+"lng_luna_logs" = "Open plugin logs";
+"lng_luna_no_logs" = "No plugin logs are available.";
+"lng_luna_create_failed" = "Choose a new, writable .plugin or .py file.";
+"lng_luna_running" = "Plugin loaded.";

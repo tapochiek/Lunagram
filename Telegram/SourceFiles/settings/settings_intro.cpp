@@ -12,6 +12,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/sections/settings_advanced.h"
 #include "settings/sections/settings_chat.h"
 #include "settings/sections/settings_main.h"
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+#include "settings/sections/settings_plugins.h"
+#endif
 #include "settings/settings_codes.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/scroll_area.h"
@@ -66,6 +69,12 @@ object_ptr<Ui::RpWidget> CreateIntroSettings(
 	Ui::AddSkip(result);
 	SetupLanguageButton(window, result);
 	SetupConnectionType(window, &window->account(), result);
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+	Ui::AddSkip(result);
+	Ui::AddDivider(result);
+	Ui::AddSubsectionTitle(result, PluginsTitle());
+	AddPluginControls(result, window);
+#endif
 	Ui::AddSkip(result);
 	if (HasUpdate()) {
 		Ui::AddDivider(result);
