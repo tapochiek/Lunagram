@@ -1,4 +1,7 @@
 #include "lifecycle.h"
+#include "preview.h"
+
+#include <QtCore/QJsonDocument>
 
 #include <QtCore/QCommandLineParser>
 #include <QtCore/QCoreApplication>
@@ -9,6 +12,7 @@ int main(int argc, char **argv) {
 	QCommandLineParser parser;
 	parser.setApplicationDescription("Load and disable a trusted plugin with your OS user privileges.");
 	parser.addHelpOption();
+	parser.addOption({ "preview", "Inspect one file without executing it. Takes python and plugin arguments." });
 	parser.addOption({ "approve-sha256", "Approve execution of these exact plugin bytes.", "digest" });
 	parser.addOption({ "timeout-ms", "Deadline for each lifecycle transition.", "ms", "5000" });
 	parser.addOption({ "reload", "Repeat the lifecycle in a fresh worker." });
@@ -17,6 +21,22 @@ int main(int argc, char **argv) {
 	parser.addPositionalArgument("logs", "Private log directory.");
 	parser.process(app);
 	const auto args = parser.positionalArguments();
+	if (parser.isSet("preview")) {
+		if (args.size() != 2 || parser.isSet("approve-sha256") || parser.isSet("reload")) {
+			parser.showHelp(2);
+		}
+		Luna::Preview preview;
+		QObject::connect(&preview, &Luna::Preview::finished, &app, [&](const QJsonObject &value) {
+			QTextStream(stdout) << QJsonDocument(value).toJson(QJsonDocument::Compact) << '\n';
+			app.exit(value.isEmpty() ? 1 : 0);
+		});
+		QTimer::singleShot(0, &app, [&] {
+			if (!preview.start(args[0], args[1])) {
+				app.exit(2);
+			}
+		});
+		return app.exec();
+	}
 	const auto timeout = parser.value("timeout-ms").toInt();
 	if (args.size() != 3 || timeout < 1 || timeout > 60000 || !parser.isSet("approve-sha256")) {
 		parser.showHelp(2);

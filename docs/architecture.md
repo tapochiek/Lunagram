@@ -17,7 +17,7 @@ The admission limit is a design starting point, without a measured Q6600 memory 
 
 ## Native seams for the next stages
 
-Paths below are relative to `Telegram/SourceFiles`. These are integration candidates, with no registration in the application at this stage.
+Paths below are relative to `Telegram/SourceFiles`. Core application lifetime and the main settings section now host the optional session-only integration. Account, message and update seams remain candidates.
 
 | Source | Observed flow and intended boundary |
 | --- | --- |
@@ -41,4 +41,4 @@ The optional `LunaLifecycle` build target drives the same C++ `Luna::Lifecycle` 
 
 The child opens the plugin once, validates the digest of that snapshot, checks metadata and executes those same bytes. The normalized module identity survives the display-name declaration so Python class registration works. The worker accepts EOF as the disable request. Each reply is one short ASCII line with prefix `LUNA/1`. Success requires a `LOADED` reply, a host disable request, an `UNLOADED` reply and a clean process exit. Exceptions produce a failure code and a plugin-scoped traceback. A timeout kills the worker, including when a non-daemon thread prevents process exit after a successful unload callback. The host reports failure only after the worker finishes or fails to start.
 
-The two inherited anonymous pipes associate replies with the launched worker. The worker detaches its usual stdin/stdout/stderr before importing plugin code. There are no network listeners, session handles or Telegram commands in this protocol. Control-channel possession gives no app or account privileges. The native developer executable runs separately from the Telegram UI. Application lifecycle ownership, consent dialogs and runtime distribution are future integration work. [Developer workflow](plugin-development.md) · [Execution boundaries](security.md)
+The two inherited anonymous pipes associate replies with the launched worker. The worker detaches its usual stdin/stdout/stderr before importing plugin code. There are no network listeners, session handles or Telegram commands in this protocol. Control-channel possession gives no app or account privileges. The native developer executable runs separately from the Telegram UI. In an integrated client, Core::Application owns one lazy lifecycle coordinator and participates in the existing quit-prevention sequence. Each open plugin settings page owns its bounded inspection process. A successful review starts a separate worker only after a native confirmation. The worker reads and hashes the source again before import. The Windows runtime bundle lives next to the executable. [Developer workflow](plugin-development.md) · [Execution boundaries](security.md)

@@ -46,10 +46,21 @@ jobs:
         run: |
           python -m pip wheel --no-deps --wheel-dir dist ./LunaEngine
           python -m pip install dist/*.whl
+      - name: Assemble relocatable Windows x64 runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $wheel = (Get-Item dist/lunagram_engine-*.whl).FullName
+          ./LunaEngine/build-tools/windows-runtime.ps1 -EngineWheel $wheel -Destination staging/lunagram-runtime
+          Move-Item staging/lunagram-runtime (Join-Path $env:RUNNER_TEMP lunagram-runtime)
       - name: Build Qt lifecycle host
         shell: bash
         run: |
-          cmake -S LunaEngine/native -B lifecycle-build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$(python -c 'import sys; print(sys.executable)')"
+          runtime_python="$(python -c 'import sys; print(sys.executable)')"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            runtime_python="$RUNNER_TEMP/lunagram-runtime/python.exe"
+          fi
+          cmake -S LunaEngine/native -B lifecycle-build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$runtime_python"
           cmake --build lifecycle-build --config Release
       - run: ctest --test-dir lifecycle-build -C Release --output-on-failure
       - run: python -I -m lunaengine LunaEngine/tests/fixtures
@@ -59,4 +70,11 @@ jobs:
         with:
           name: lunaengine-foundation
           path: dist/*.whl
+          if-no-files-found: error
+      - name: Upload tested Windows x64 plugin runtime
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lunagram-runtime-windows-x64
+          path: ${{ runner.temp }}/lunagram-runtime/
           if-no-files-found: error

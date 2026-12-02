@@ -24,6 +24,18 @@ add_subdirectory(codegen)
 get_filename_component(src_loc SourceFiles REALPATH)
 get_filename_component(res_loc Resources REALPATH)
 
+if (LUNAGRAM_DESKTOP_PLUGINS)
+    target_compile_definitions(Telegram PRIVATE LUNAGRAM_DESKTOP_PLUGINS)
+    nice_target_sources(Telegram ${src_loc} PRIVATE
+        settings/sections/settings_plugins.cpp
+        settings/sections/settings_plugins.h)
+    target_link_libraries(Telegram PRIVATE luna_runtime)
+    qt6_add_resources(Telegram luna_plugin_strings
+        PREFIX "/lunagram"
+        BASE "${res_loc}/langs"
+        FILES "${res_loc}/langs/lunagram_ru.strings")
+endif()
+
 include(cmake/telegram_options.cmake)
 if (APPLE
     OR WIN32

@@ -45,13 +45,17 @@ def approved_source(path: Path, digest: str) -> tuple[bytes, dict]:
     if hashlib.sha256(source).hexdigest() != digest:
         raise AdmissionError("DIGEST_MISMATCH")
     metadata = parse_metadata(source)
+    check_target(metadata)
+    return source, metadata
+
+
+def check_target(metadata: dict) -> None:
     status = version_status(metadata)
     if (status == "out-of-range" or metadata.get("__platform__") == "exteragram"
             or (status == "unverified" and ("__app_version__" in metadata or "__sdk_version__" in metadata))):
         raise AdmissionError("INCOMPATIBLE_TARGET")
     if metadata.get("__permissions__") or metadata.get("__requirements__"):
         raise AdmissionError("UNAVAILABLE_REQUIREMENTS")
-    return source, metadata
 
 
 def instantiate(source: bytes, path: Path, metadata: dict, logger: logging.Logger) -> BasePlugin:
