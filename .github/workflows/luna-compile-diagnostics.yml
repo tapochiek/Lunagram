@@ -1,0 +1,50 @@
+name: Classify x64 compile failure
+on:
+  push:
+    branches: [diagnostics/windows-compile-log]
+    paths: [.github/workflows/luna-compile-diagnostics.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Classify compiler diagnostics
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/143797852458/logs" > "$RUNNER_TEMP/compiler.log"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          log = (Path(os.environ["RUNNER_TEMP"]) / "compiler.log").read_text(errors="replace").lower()
+          # Emit fixed classifications only. Build logs and matched text stay on the runner.
+          signatures = {
+              "Qt package template missing": "qt6coreconfigurefiletemplate.in does not exist",
+              "Compiler heap exhaustion": "error c1060",
+              "Compiler internal heap limit": "error c1076",
+              "Compiler out of heap space": "error c3859",
+              "Insufficient disk space": "not enough space on the disk",
+              "Windows paging limit": "paging file is too small",
+              "Compiler I/O failure": "error c1088",
+              "Missing include or source file": "error c1083",
+              "MSBuild project missing": "error msb1009",
+              "CMake configuration error": "cmake error",
+              "CMake generation error": "generate step failed",
+              "Unavailable build target": "no rule to make target",
+              "Link unresolved external": "error lnk2019",
+              "Link input missing": "error lnk1104",
+              "MSBuild custom action failure": "error msb8066",
+              "Qt resources compile failure": "rcc: error",
+              "Source compile error": ": error c2",
+              "Warnings promoted to errors": "error c2220",
+              "MSBuild subprocess failure": "error msb6006",
+              "MSBuild code-generation failure": "error msb3073",
+              "MSBuild child exited": "error msb4166",
+              "Build completed": "build succeeded.",
+          }
+          for description, marker in signatures.items():
+              if marker in log:
+                  print(description)
+          PY
