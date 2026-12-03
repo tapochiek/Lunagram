@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][string]$Bundle, [switch]$Workbench)
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 $bundlePath = (Resolve-Path -LiteralPath $Bundle).Path
 $sample = Join-Path $bundlePath 'hello_world.plugin'
 $profile = Join-Path $bundlePath 'LunagramData'
@@ -8,9 +8,10 @@ $log = Join-Path $env:LOCALAPPDATA 'Lunagram/plugins/logs/plugin-hello_world.log
 if ((Test-Path $profile) -or (Test-Path $log)) {
     throw 'The desktop smoke test requires a fresh profile and an unused example log.'
 }
-$destination = Join-Path $bundlePath 'created by client.plugin'
+$project = New-Item -ItemType Directory -Path (Join-Path $bundlePath 'sample-project')
+$destination = Join-Path $project.FullName 'hello_world.plugin'
 $executable = if ($Workbench) { 'LunagramPluginWorkbench.exe' } else { 'Lunagram.exe' }
-$client = Start-Process (Join-Path $bundlePath $executable) -PassThru
+$client = Start-Process (Join-Path $bundlePath $executable) -WorkingDirectory $project.FullName -PassThru
 $processCondition = [Windows.Automation.PropertyCondition]::new(
     [Windows.Automation.AutomationElement]::ProcessIdProperty, $client.Id)
 
@@ -61,8 +62,16 @@ try {
             param($c) $c.AutomationId -in @('1001', '1148') -or $c.Name -eq 'File name:'
         }
     }
-    $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($destination)
-    Click-Button 'save template' { param($c) $c.AutomationId -eq '1' -and $c.Name -match 'Save' }
+    # A UIA ValuePattern edit need not notify the shell filename combo of a user edit.
+    # Focus the real field and commit through the same keyboard route as a user.
+    $edit.SetFocus()
+    [Windows.Forms.Clipboard]::SetText($destination)
+    [Windows.Forms.SendKeys]::SendWait('^a')
+    [Windows.Forms.SendKeys]::SendWait('^v')
+    Wait-For 'selected template pathname' {
+        $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current.Value -eq $destination
+    } | Out-Null
+    [Windows.Forms.SendKeys]::SendWait('{ENTER}')
     Wait-For 'saved plugin' { Test-Path -LiteralPath $destination } | Out-Null
     if ((Get-FileHash $sample).Hash -ne (Get-FileHash $destination).Hash) {
         throw 'Client-created template differs from the bundled example'
