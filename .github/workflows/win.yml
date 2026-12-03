@@ -263,7 +263,11 @@ jobs:
           %TDESKTOP_BUILD_DEFINE%
 
           if errorlevel 1 exit /b 1
-          cmake --build ..\out --config %LUNA_CONFIG% --parallel
+          if "%LUNA_COMPILE_CHECK%"=="true" (
+            cmake --build ..\out --target Telegram --config %LUNA_CONFIG% --parallel 1 -- /p:PreferredToolArchitecture=x64 /p:UseMultiToolTask=true /p:EnforceProcessCountAcrossBuilds=true /p:CL_MPCount=2
+          ) else (
+            cmake --build ..\out --config %LUNA_CONFIG% --parallel
+          )
 
       - name: Install packaging Python
         if: env.LUNA_PORTABLE == 'true'
