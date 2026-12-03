@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Bundle)
+param([Parameter(Mandatory)][string]$Bundle, [switch]$Workbench)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $bundlePath = (Resolve-Path -LiteralPath $Bundle).Path
@@ -9,7 +9,8 @@ if ((Test-Path $profile) -or (Test-Path $log)) {
     throw 'The desktop smoke test requires a fresh profile and an unused example log.'
 }
 $destination = Join-Path $bundlePath 'created by client.plugin'
-$client = Start-Process (Join-Path $bundlePath 'Lunagram.exe') -PassThru
+$executable = if ($Workbench) { 'LunagramPluginWorkbench.exe' } else { 'Lunagram.exe' }
+$client = Start-Process (Join-Path $bundlePath $executable) -PassThru
 $processCondition = [Windows.Automation.PropertyCondition]::new(
     [Windows.Automation.AutomationElement]::ProcessIdProperty, $client.Id)
 
@@ -48,9 +49,13 @@ function Click-Button($Label, [scriptblock]$Matches) {
 }
 
 try {
-    Click-Button 'welcome screen' { param($c) $c.Name -eq 'Start Messaging' }
-    Click-Button 'sign-in settings' { param($c) $c.Name -eq 'Settings' }
-    Click-Button 'plugin template action' { param($c) $c.Name -eq 'Create example plugin' }
+    if ($Workbench) {
+        Click-Button 'plugin template action' { param($c) $c.Name -like 'New plugin*' }
+    } else {
+        Click-Button 'welcome screen' { param($c) $c.Name -eq 'Start Messaging' }
+        Click-Button 'sign-in settings' { param($c) $c.Name -eq 'Settings' }
+        Click-Button 'plugin template action' { param($c) $c.Name -eq 'Create example plugin' }
+    }
     $edit = Wait-For 'native filename field' {
         Find-Control ([Windows.Automation.ControlType]::Edit) {
             param($c) $c.AutomationId -in @('1001', '1148') -or $c.Name -eq 'File name:'
@@ -63,11 +68,13 @@ try {
         throw 'Client-created template differs from the bundled example'
     }
     if (Test-Path $log) { throw 'Plugin executed before approval' }
-    Click-Button 'plugin approval' { param($c) $c.Name -eq 'Run this plugin' }
+    $approve = if ($Workbench) { 'Yes' } else { 'Run this plugin' }
+    Click-Button 'plugin approval' { param($c) $c.Name.Replace('&', '') -eq $approve }
     Wait-For 'load callback' { (Test-Path $log) -and (Select-String -LiteralPath $log -Quiet -SimpleMatch 'Hello from Lunagram') } | Out-Null
-    Click-Button 'disable plugin' { param($c) $c.Name -eq 'Disable plugin' }
+    $disable = if ($Workbench) { 'Disable' } else { 'Disable plugin' }
+    Click-Button 'disable plugin' { param($c) $c.Name -eq $disable }
     Wait-For 'unload callback' { Select-String -LiteralPath $log -Quiet -SimpleMatch 'Goodbye from Lunagram' } | Out-Null
-    if (!(Test-Path "$profile/tdata")) { throw 'The independent client profile was not created' }
+    if (!$Workbench -and !(Test-Path "$profile/tdata")) { throw 'The independent client profile was not created' }
     Write-Host 'Client created an editable plugin and ran both lifecycle callbacks with explicit approval.'
 } finally {
     if (!$client.HasExited) {

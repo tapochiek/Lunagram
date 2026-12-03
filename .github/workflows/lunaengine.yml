@@ -69,6 +69,13 @@ jobs:
         shell: pwsh
         run: |
           ./LunaEngine/build-tools/windows-workbench.ps1 -Build lifecycle-build/Release -Runtime "$env:RUNNER_TEMP/lunagram-runtime" -Destination staging/workbench
+      - name: Create and enable a plugin through the shipped Windows executable
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $smoke = Join-Path $env:RUNNER_TEMP 'Workbench UI test'
+          Copy-Item staging/workbench $smoke -Recurse
+          ./LunaEngine/build-tools/windows-client-smoke.ps1 -Bundle $smoke -Workbench
       - name: Upload the portable plugin workbench
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
