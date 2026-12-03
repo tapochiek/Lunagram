@@ -20,7 +20,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 // used in Updater.cpp and Setup.iss for Windows
 constexpr auto AppId = "{53F49750-6209-4FBF-9CA8-7A333C87D1ED}"_cs;
 constexpr auto AppNameOld = "Telegram Win (Unofficial)"_cs;
+#ifdef LUNAGRAM_PORTABLE
+constexpr auto AppName = "Lunagram"_cs;
+#else
 constexpr auto AppName = "Telegram Desktop"_cs;
+#endif
 constexpr auto AppFile = "Telegram"_cs;
 constexpr auto AppVersion = 7004007;
 constexpr auto AppVersionStr = "7.4.7";

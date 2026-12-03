@@ -246,7 +246,7 @@ bool MoveLegacyAlphaFolder() {
 	return true;
 }
 
-bool CheckPortableVersionFolder() {
+[[maybe_unused]] bool CheckPortableVersionFolder() {
 	if (!MoveLegacyAlphaFolder()) {
 		return false;
 	}
@@ -473,7 +473,16 @@ void Launcher::writeInstallBetaVersionsSetting() {
 }
 
 bool Launcher::checkPortableVersionFolder() {
+#ifdef LUNAGRAM_PORTABLE
+	const auto profile = cExeDir() + u"LunagramData"_q;
+	if (!QDir().mkpath(profile)) {
+		return false;
+	}
+	cForceWorkingDir(profile);
+	return true;
+#else
 	return CheckPortableVersionFolder();
+#endif
 }
 
 QStringList Launcher::readArguments(int argc, char *argv[]) const {

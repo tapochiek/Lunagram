@@ -3016,6 +3016,10 @@ else()
     set(bundle_identifier_plist ${bundle_identifier})
 endif()
 
+if (LUNAGRAM_PORTABLE)
+    set(output_name "Lunagram")
+endif()
+
 set_target_properties(Telegram PROPERTIES
     OUTPUT_NAME ${output_name}
     MACOSX_BUNDLE_GUI_IDENTIFIER ${bundle_identifier}

@@ -452,11 +452,11 @@ void start() {
 		return;
 	}
 
-#ifdef Q_OS_WIN
+#if defined Q_OS_WIN && !defined LUNAGRAM_PORTABLE
 	if (cWorkingDir() == psAppDataPath()) { // fix old "Telegram Win (Unofficial)" version
 		MoveOldDataFiles(psAppDataPathOld());
 	}
-#elif !defined Q_OS_MACOS && !defined _DEBUG // fix first version
+#elif !defined Q_OS_WIN && !defined Q_OS_MACOS && !defined _DEBUG // fix first version
 	MoveOldDataFiles(launcher.initialWorkingDir());
 #endif
 
