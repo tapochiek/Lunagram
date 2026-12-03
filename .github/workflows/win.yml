@@ -227,11 +227,11 @@ jobs:
             API="-D TDESKTOP_API_ID=611335 -D TDESKTOP_API_HASH=d524b414d21f4d37f08684c1df41ac9c"
           fi
           if [ "$LUNA_COMPILE_CHECK" = 'true' ]; then
-            DEFINE="$DEFINE -D LUNAGRAM_DESKTOP_PLUGINS=ON -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON"
+            DEFINE="$DEFINE -D LUNAGRAM_DESKTOP_PLUGINS=ON -D LUNAGRAM_PORTABLE=ON -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON"
             API="-D TDESKTOP_API_ID=1 -D TDESKTOP_API_HASH=00000000000000000000000000000000"
           fi
           if [ "$LUNA_PORTABLE" = 'true' ]; then
-            DEFINE="$DEFINE -D LUNAGRAM_PORTABLE=ON -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON"
+            DEFINE="$DEFINE -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON"
             API=""
           fi
           echo "TDESKTOP_BUILD_DEFINE=$DEFINE" >> $GITHUB_ENV
@@ -270,19 +270,19 @@ jobs:
           )
 
       - name: Install packaging Python
-        if: env.LUNA_PORTABLE == 'true'
+        if: env.LUNA_COMPILE_CHECK == 'true'
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           architecture: x64
 
       - name: Stage portable Lunagram and test its bundled plugin interpreter
-        if: env.LUNA_PORTABLE == 'true'
+        if: env.LUNA_COMPILE_CHECK == 'true'
         shell: pwsh
         run: |
           $repo = Join-Path $env:TBUILD $env:REPO_NAME
           $stage = New-Item -ItemType Directory -Path portable
-          Copy-Item "$repo/out/Release/Lunagram.exe","$repo/LICENSE","$repo/LEGAL","$repo/LunaEngine/tests/fixtures/hello_world.plugin" $stage
+          Copy-Item "$repo/out/$env:LUNA_CONFIG/Lunagram.exe","$repo/LICENSE","$repo/LEGAL","$repo/LunaEngine/tests/fixtures/hello_world.plugin" $stage
           python -m pip wheel --no-deps --wheel-dir wheels "$repo/LunaEngine"
           if ($LASTEXITCODE -ne 0) { throw 'Wheel build failed' }
           & "$repo/LunaEngine/build-tools/windows-runtime.ps1" -EngineWheel (Get-Item wheels/lunagram_engine-*.whl).FullName -Destination "$stage/lunagram-runtime"
@@ -291,19 +291,8 @@ jobs:
           # Check startup in a fresh copy, keeping all generated profile data out of the archive.
           $smoke = Join-Path $env:RUNNER_TEMP 'Lunagram startup test'
           Copy-Item $stage.FullName $smoke -Recurse
-          $process = Start-Process "$smoke/Lunagram.exe" -PassThru
-          try {
-            $deadline = [datetime]::UtcNow.AddSeconds(90)
-            do {
-              Start-Sleep -Milliseconds 500
-              $process.Refresh()
-              if ($process.HasExited) { throw "Client exited during startup: $($process.ExitCode)" }
-              $ready = $process.MainWindowHandle -ne 0 -and (Test-Path "$smoke/LunagramData/tdata")
-            } until ($ready -or [datetime]::UtcNow -gt $deadline)
-            if (!$ready) { throw 'Client did not open a window with a fresh Lunagram profile' }
-          } finally {
-            if (!$process.HasExited) { Stop-Process -Id $process.Id }
-          }
+          powershell.exe -NoProfile -NonInteractive -File "$repo/LunaEngine/build-tools/windows-client-smoke.ps1" -Bundle $smoke
+          if ($LASTEXITCODE -ne 0) { throw 'Native desktop plugin session failed' }
 
       - name: Upload portable Lunagram Windows x64
         if: env.LUNA_PORTABLE == 'true'
