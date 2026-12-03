@@ -47,7 +47,7 @@ jobs:
           for description, marker in signatures.items():
               if marker in log:
                   print(description)
-          PY
           for subject in ("settings_plugins.cpp", "settings_intro.cpp", "application.cpp", "example_plugin.cpp", "lifecycle.cpp", "preview.cpp", "lang_auto.cpp", "qrc_lunagram.cpp"):
               if any(subject in line and "error " in line for line in log.splitlines()):
                   print("Error compiling " + subject)
+          PY
