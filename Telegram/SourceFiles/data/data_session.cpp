@@ -20,6 +20,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/abstract_box.h"
 #include "chat_helpers/stickers_lottie.h"
 #include "core/application.h"
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+#include "native/lifecycle.h"
+#endif
 #include "core/core_settings.h"
 #include "core/mime_type.h" // Core::IsMimeSticker
 #include "data/business/data_business_chatbots.h"
@@ -3368,6 +3371,34 @@ void Session::checkFormattedDateUpdates() {
 	scheduleNextFormattedDateUpdate();
 }
 
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+namespace {
+
+void RememberDeletedText(not_null<Main::Session*> session,
+		const std::vector<not_null<HistoryItem*>> &items) {
+	const auto runtime = Core::App().existingPluginLifecycle();
+	const auto account = session->uniqueId();
+	if (!runtime || !runtime->viewingDeletedText(account)) {
+		return;
+	}
+	for (const auto item : items) {
+		const auto peer = item->history()->peer;
+		const auto source = Luna::DeletedTextSource{
+			.regular = item->isRegular(),
+			.hasMedia = (item->media() != nullptr),
+			.messageExpires = (item->ttlDestroyAt() != 0),
+			.chatExpires = (peer->messagesTTL() != 0),
+			.allowsForward = item->allowsForward(),
+		};
+		if (source.eligible()) {
+			runtime->recordDeletedText(account, peer->name(), item->originalText().text);
+		}
+	}
+}
+
+} // namespace
+#endif
+
 void Session::processMessagesDeleted(
 		PeerId peerId,
 		const QVector<MTPint> &data) {
@@ -3391,6 +3422,9 @@ void Session::processMessagesDeleted(
 		}
 	}
 	if (!toDestroy.empty()) {
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+		RememberDeletedText(_session, toDestroy);
+#endif
 		notifyItemsAboutToBeDestroyed(toDestroy);
 		for (const auto &item : toDestroy) {
 			item->destroy();
@@ -3415,6 +3449,9 @@ void Session::processNonChannelMessagesDeleted(const QVector<MTPint> &data) {
 		}
 	}
 	if (!toDestroy.empty()) {
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+		RememberDeletedText(_session, toDestroy);
+#endif
 		notifyItemsAboutToBeDestroyed(toDestroy);
 		for (const auto &item : toDestroy) {
 			item->destroy();

@@ -3,6 +3,9 @@
 #include "core/application.h"
 #include "core/file_utilities.h"
 #include "lang/lang_file_parser.h"
+#include "main/main_account.h"
+#include "main/main_session.h"
+#include "data/data_user.h"
 #include "native/example_plugin.h"
 #include "native/lifecycle.h"
 #include "native/preview.h"
@@ -11,6 +14,8 @@
 #include "ui/toast/toast.h"
 #include "ui/vertical_list.h"
 #include "ui/widgets/buttons.h"
+#include "ui/widgets/labels.h"
+#include "styles/style_layers.h"
 #include "ui/wrap/vertical_layout.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
@@ -89,6 +94,7 @@ PluginControls::PluginControls(QWidget *parent, not_null<Window::Controller*> wi
 	_create = AddButtonWithIcon(this, Label(tr::lng_luna_create), st::settingsButtonNoIcon);
 	_choose = AddButtonWithIcon(this, Label(tr::lng_luna_choose), st::settingsButtonNoIcon);
 	const auto stop = AddButtonWithIcon(this, Label(tr::lng_luna_stop), st::settingsButtonNoIcon);
+	const auto view = AddButtonWithIcon(this, Label(tr::lng_luna_deleted_view), st::settingsButtonNoIcon);
 	const auto logs = AddButtonWithIcon(this, Label(tr::lng_luna_logs), st::settingsButtonNoIcon);
 	Ui::AddDividerText(this, _status.value());
 	logs->setClickedCallback([=] {
@@ -112,7 +118,33 @@ PluginControls::PluginControls(QWidget *parent, not_null<Window::Controller*> wi
 	});
 
 	const auto runtime = &Core::App().pluginLifecycle();
+	view->setClickedCallback([=] {
+		const auto session = _window->account().maybeSession();
+		if (!session || !runtime->viewingDeletedText(session->uniqueId())) {
+			return;
+		}
+		const auto account = session->uniqueId();
+		const auto entries = runtime->deletedText(account);
+		auto box = Box([=](not_null<Ui::GenericBox*> dialog) {
+			dialog->setTitle(Label(tr::lng_luna_deleted_view));
+			const auto rows = entries.isEmpty()
+				? QStringList{ Text(tr::lng_luna_deleted_empty) }
+				: entries;
+			for (const auto &row : rows) {
+				dialog->addRow(object_ptr<Ui::FlatLabel>(dialog, row, st::boxLabel));
+			}
+			dialog->addButton(tr::lng_close(), [=] { dialog->closeBox(); });
+			connect(runtime, &Luna::Lifecycle::changed, dialog, [=] {
+				if (!runtime->viewingDeletedText(account)) {
+					dialog->closeBox();
+				}
+			});
+		});
+		_window->show(std::move(box));
+	});
 	const auto refresh = [=] {
+		const auto session = _window->account().maybeSession();
+		view->setDisabled(!session || !runtime->viewingDeletedText(session->uniqueId()));
 		_create->setDisabled(runtime->busy() || !_path.isEmpty());
 		_choose->setDisabled(runtime->busy() || !_path.isEmpty());
 		stop->setDisabled(!runtime->busy());
@@ -189,13 +221,27 @@ void PluginControls::review(const QJsonObject &manifest) {
 		}));
 		return;
 	}
+	const auto permissions = manifest.value(u"permissions"_q).toArray();
+	const auto needsView = permissions == QJsonArray{ u"ui.deleted_text_view"_q };
+	const auto session = base::make_weak(_window->account().maybeSession());
+	if ((!permissions.isEmpty() && !needsView) || (needsView && !session)) {
+		_window->showToast(Text(needsView ? tr::lng_luna_deleted_signin : tr::lng_luna_blocked));
+		return;
+	}
+	const auto grant = needsView
+		? (Text(tr::lng_luna_deleted_consent) + u"\n"_q + session->user()->name())
+		: Text(tr::lng_luna_no_access);
 	_window->show(Ui::MakeConfirmBox({
 		.text = Text(tr::lng_luna_trust) + u"\n\n"_q + identity
-			+ u"\n\n"_q + Text(tr::lng_luna_no_access),
+			+ u"\n\n"_q + grant,
 		.confirmed = crl::guard(this, [=] {
+			if (needsView && (!session || session.get() != _window->account().maybeSession())) {
+				_window->showToast(Text(tr::lng_luna_deleted_signin));
+				return;
+			}
 			const auto data = LogDirectory();
 			if (!Core::Quitting() && (data.isEmpty() || !Core::App().pluginLifecycle().enable(
-					PythonPath(), path, digest, data))) {
+					PythonPath(), path, digest, data, needsView ? session->uniqueId() : 0))) {
 				_window->showToast(Text(tr::lng_luna_failed));
 			}
 		}),

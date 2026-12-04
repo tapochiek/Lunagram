@@ -3,6 +3,7 @@
 #include "example_plugin.h"
 
 #include <QtCore/QDir>
+#include <QtCore/QJsonArray>
 #include <QtCore/QFileInfo>
 #include <QtGui/QCloseEvent>
 #include <QtWidgets/QFileDialog>
@@ -111,6 +112,10 @@ void Workbench::review(const QJsonObject &manifest) {
 	const auto rejection = manifest.value("rejection").toString();
 	if (!rejection.isEmpty()) {
 		_status->setText(tr("Plugin cannot run: %1").arg(rejection));
+		return;
+	}
+	if (!manifest.value("permissions").toArray().isEmpty()) {
+		_status->setText(tr("Open this plugin in Lunagram Settings for the account you want to use."));
 		return;
 	}
 	QMessageBox box(QMessageBox::Question, tr("Run this plugin?"), QString(),

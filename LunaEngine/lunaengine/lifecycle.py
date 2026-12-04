@@ -54,7 +54,7 @@ def check_target(metadata: dict) -> None:
     if (status == "out-of-range" or metadata.get("__platform__") == "exteragram"
             or (status == "unverified" and ("__app_version__" in metadata or "__sdk_version__" in metadata))):
         raise AdmissionError("INCOMPATIBLE_TARGET")
-    if metadata.get("__permissions__") or metadata.get("__requirements__"):
+    if set(metadata.get("__permissions__", [])) - {"ui.deleted_text_view"} or metadata.get("__requirements__"):
         raise AdmissionError("UNAVAILABLE_REQUIREMENTS")
 
 
@@ -88,13 +88,16 @@ def instantiate(source: bytes, path: Path, metadata: dict, logger: logging.Logge
     return plugin_class()
 
 
-def run(control, replies, path: Path, digest: str, log_directory: Path) -> int:
+def run(control, replies, path: Path, digest: str, log_directory: Path, *, allow_view=False) -> int:
     def report(status: bytes) -> None:
         replies.write(b"LUNA/1 " + status + b"\n")
         replies.flush()
 
     try:
         source, metadata = approved_source(path, digest)
+        wants_view = "ui.deleted_text_view" in metadata.get("__permissions__", [])
+        if wants_view != allow_view:
+            raise AdmissionError("UNAVAILABLE_REQUIREMENTS")
     except AdmissionError as error:
         report(str(error).encode("ascii"))
         return 1
@@ -108,12 +111,15 @@ def run(control, replies, path: Path, digest: str, log_directory: Path) -> int:
         return 1
     try:
         plugin = instantiate(source, path, metadata, logger)
+        plugin._may_request_deleted_view = allow_view
+        plugin._deleted_view_requested = False
         plugin.on_plugin_load()
+        plugin._may_request_deleted_view = False
     except BaseException:
         logger.exception("Plugin load failed")
         report(b"LOAD_FAILED")
         return 1
-    report(b"LOADED")
+    report(b"LOADED_VIEW" if allow_view and plugin._deleted_view_requested else b"LOADED")
     invalid_command = control.read(1)
     try:
         plugin.on_plugin_unload()
@@ -129,15 +135,16 @@ def run(control, replies, path: Path, digest: str, log_directory: Path) -> int:
 
 
 def main() -> int:
-    if len(sys.argv) != 4:
+    allow_view = sys.argv[4:] == ["--allow-deleted-view"]
+    if len(sys.argv) != 4 and not allow_view:
         return 2
-    path, digest, directory = sys.argv[1:]
+    path, digest, directory = sys.argv[1:4]
     with (os.fdopen(os.dup(0), "rb") as control,
           os.fdopen(os.dup(1), "wb") as replies,
           open(os.devnull, "r+b") as sink):
         for fd in (0, 1, 2):
             os.dup2(sink.fileno(), fd)
-        return run(control, replies, Path(path), digest, Path(directory))
+        return run(control, replies, Path(path), digest, Path(directory), allow_view=allow_view)
 
 
 if __name__ == "__main__":

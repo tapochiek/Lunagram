@@ -25,7 +25,7 @@ Use one plain assignment per recognized field at module scope. String fields acc
 
 Categories are `appearance`, `chats`, `media`, `privacy`, `tools`, `integrations`, `fun` and `libraries`. Unknown categories are ignored. The source limit is 256 KiB including a possible UTF-8 BOM. String values permit up to 1,024 UTF-8 bytes each, or 8,192 for the description. The combined declared value limit is 16 KiB. NULs and unpaired surrogates are rejected.
 
-The initial permission vocabulary comprises `messages.read`, `messages.send`, `messages.edit`, `messages.delete`, `history.read`, `account.read`, `users.read`, `media.access`, `ui.modify`, `clipboard.access` and `api.request`. Unknown names produce a diagnostic.
+The initial permission vocabulary comprises `messages.read`, `messages.send`, `messages.edit`, `messages.delete`, `history.read`, `account.read`, `users.read`, `media.access`, `ui.modify`, `clipboard.access`, `api.request` and `ui.deleted_text_view`. The last capability enables the account-bound native viewer on explicit approval. Unknown names produce a diagnostic.
 
 Explicit Lunagram targets receive `in-range` or `out-of-range` for their declared app and SDK constraints. The development app version is `0.1.0.dev0` and the LunaAPI version is `0.1.0.dev1`. Comparisons include prereleases. For example, `>=0.1.0` excludes this development build. All other targets return `unverified`. An in-range result describes only the declared version ranges. Source inspection does not test imports or runtime behavior.
 

@@ -147,6 +147,7 @@ public:
 
 	void run();
 	[[nodiscard]] Luna::Lifecycle &pluginLifecycle();
+	[[nodiscard]] Luna::Lifecycle *existingPluginLifecycle() const;
 
 	[[nodiscard]] Platform::Integration &platformIntegration() const {
 		return *_platformIntegration;

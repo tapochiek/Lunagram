@@ -10,6 +10,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_updates.h"
 #include "base/platform/base_platform_info.h"
 #include "core/application.h"
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+#include "native/lifecycle.h"
+#endif
 #include "data/data_changes.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
@@ -214,6 +217,13 @@ void Account::destroySession(DestroyReason reason) {
 	// listener may enter a nested event dispatch that drains crl::on_main.
 	// Nothing may delete this Account while we're still on the stack.
 	_destroyingSession = true;
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+	if (Core::IsAppLaunched()) {
+		if (const auto runtime = Core::App().existingPluginLifecycle()) {
+			runtime->accountClosed(_session->uniqueId());
+		}
+	}
+#endif
 	_sessionValue = nullptr;
 
 	if (reason == DestroyReason::LoggedOut) {
