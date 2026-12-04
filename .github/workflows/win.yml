@@ -181,6 +181,9 @@ jobs:
           restore-keys: ${{ runner.OS }}-${{ matrix.arch }}-${{ env.LUNA_CONFIG }}-libs-
 
       - name: Libraries.
+        env:
+          # The portable package disables crash uploads and does not ship dump_syms.
+          SKIP_DUMPSYMS: ${{ env.LUNA_PORTABLE == 'true' && '1' || '0' }}
         run: |
           set CARGO_INCREMENTAL=0
           %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat ${{ env.LUNA_PORTABLE == 'true' && 'silent' || 'skip-release silent' }}
