@@ -506,10 +506,12 @@ void Application::run() {
 }
 
 void Application::autoRegisterUrlScheme() {
+#ifndef LUNAGRAM_PORTABLE
 	if (!OptionSkipUrlSchemeRegister.value()
 		&& Test::AllowAutomaticUrlRegistration()) {
 		InvokeQueued(this, [] { RegisterUrlScheme(); });
 	}
+#endif
 }
 
 void Application::showAccount(not_null<Main::Account*> account) {

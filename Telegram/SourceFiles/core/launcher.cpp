@@ -246,7 +246,7 @@ bool MoveLegacyAlphaFolder() {
 	return true;
 }
 
-bool CheckPortableVersionFolder() {
+[[maybe_unused]] bool CheckPortableVersionFolder() {
 	if (!MoveLegacyAlphaFolder()) {
 		return false;
 	}
@@ -395,6 +395,11 @@ int Launcher::exec() {
 
 	// Must be started before Platform is started.
 	Logs::start();
+#ifdef LUNAGRAM_PORTABLE
+	if (!Logs::started()) {
+		return 1;
+	}
+#endif
 	base::options::init(cWorkingDir() + "tdata/experimental_options.json");
 
 	// Must be called after options are inited.
@@ -473,7 +478,16 @@ void Launcher::writeInstallBetaVersionsSetting() {
 }
 
 bool Launcher::checkPortableVersionFolder() {
+#ifdef LUNAGRAM_PORTABLE
+	const auto profile = cExeDir() + u"LunagramData"_q;
+	if (!QDir().mkpath(profile)) {
+		return false;
+	}
+	cForceWorkingDir(profile);
+	return true;
+#else
 	return CheckPortableVersionFolder();
+#endif
 }
 
 QStringList Launcher::readArguments(int argc, char *argv[]) const {
