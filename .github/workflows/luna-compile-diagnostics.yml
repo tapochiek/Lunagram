@@ -63,4 +63,15 @@ jobs:
           for subject in ("settings_plugins.cpp", "settings_intro.cpp", "application.cpp", "example_plugin.cpp", "lifecycle.cpp", "preview.cpp", "lang_auto.cpp", "qrc_lunagram.cpp", "data_session.cpp", "main_account.cpp", "deleted_view_test.cpp", "lib_tgcalls.vcxproj", "telegram.vcxproj", "luna_runtime.vcxproj", "td_ui.vcxproj", "lib_ui.vcxproj"):
               if any(subject in line and "error " in line for line in log.splitlines()):
                   print("Error compiling " + subject)
+
+          failure = [line for line in log.splitlines() if "error lnk1181" in line]
+          for ext in (".lib", ".obj", ".res", ".a", ".pdb", ".def"):
+              if any(ext + "'" in line or ext + '"' in line for line in failure):
+                  print("Missing input file type " + ext)
+          for component in ("qt", "plugins", "qtbase", "openssl", "breakpad", "thirdparty", "libraries", "debug", "release", "tdesktop", "wallet", "webrtc", "tdlib", "angle", "ffmpeg", "nuget", "cmakefiles", "jpeg", "platforms", "freetype", "codegen", "rust", "lib_base", "luna_runtime"):
+              if any(component in line.split("lnk1181:")[-1].split("[")[0] for line in failure):
+                  print("Missing input mentions " + component)
+          for library in ('atl.lib', 'atls.lib', 'avcodec.lib', 'dxcompiler.lib', 'ffmpeg.lib', 'lib_base.lib', 'lib_tgcalls.lib', 'lib_ui.lib', 'libavcodec.lib', 'libcrypto-3.lib', 'libeay32.lib', 'liblzma.lib', 'luna_runtime.lib', 'qt6core.lib', 'qt6cored.lib', 'qt6entrypoint.lib', 'qt6entrypointd.lib', 'qt6gui.lib', 'qt6guid.lib', 'qt6widgets.lib', 'qt6widgetsd.lib', 'qtmain.lib', 'qtmaind.lib', 'qwindows.lib', 'qwindowsd.lib', 'td_ui.lib', 'tg_owt.lib', 'tgvoip.lib', 'wallet_engine.lib'):
+              if any(re.search(r"(?<![a-z0-9_])" + re.escape(library) + r"(?!\w)", line) for line in failure):
+                  print("Missing public build input " + library)
           PY
