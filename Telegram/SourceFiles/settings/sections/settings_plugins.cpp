@@ -14,6 +14,9 @@
 #include "ui/toast/toast.h"
 #include "ui/vertical_list.h"
 #include "ui/widgets/buttons.h"
+#include "ui/widgets/checkbox.h"
+#include "ui/widgets/fields/input_field.h"
+#include "ui/widgets/fields/password_input.h"
 #include "ui/widgets/labels.h"
 #include "styles/style_layers.h"
 #include "ui/wrap/vertical_layout.h"
@@ -95,6 +98,7 @@ PluginControls::PluginControls(QWidget *parent, not_null<Window::Controller*> wi
 	_choose = AddButtonWithIcon(this, Label(tr::lng_luna_choose), st::settingsButtonNoIcon);
 	const auto stop = AddButtonWithIcon(this, Label(tr::lng_luna_stop), st::settingsButtonNoIcon);
 	const auto view = AddButtonWithIcon(this, Label(tr::lng_luna_deleted_view), st::settingsButtonNoIcon);
+	const auto settings = AddButtonWithIcon(this, Label(tr::lng_luna_command_settings), st::settingsButtonNoIcon);
 	const auto logs = AddButtonWithIcon(this, Label(tr::lng_luna_logs), st::settingsButtonNoIcon);
 	Ui::AddDividerText(this, _status.value());
 	logs->setClickedCallback([=] {
@@ -142,8 +146,72 @@ PluginControls::PluginControls(QWidget *parent, not_null<Window::Controller*> wi
 		});
 		_window->show(std::move(box));
 	});
+	settings->setClickedCallback([=] {
+		const auto session = _window->account().maybeSession();
+		if (!session || !runtime->commandsActive(session->uniqueId())) {
+			return;
+		}
+		const auto account = session->uniqueId();
+		_window->show(Box([=](not_null<Ui::GenericBox*> box) {
+			box->setTitle(Label(tr::lng_luna_command_settings));
+			auto values = std::make_shared<QJsonObject>(runtime->commandSettings());
+			auto read = std::make_shared<std::vector<std::function<void()>>>();
+			for (const auto &row : runtime->settingsSchema()) {
+				const auto field = row.toObject();
+				const auto type = field.value("type").toString();
+				const auto title = field.value("text").toString();
+				const auto key = field.value("key").toString();
+				const auto value = values->value(key);
+				if (type == "divider") {
+					box->addSkip(st::boxPadding.top());
+					continue;
+				} else if (type == "switch") {
+					const auto widget = box->addRow(object_ptr<Ui::Checkbox>(box, title, value.toBool()));
+					read->push_back([=] { values->insert(key, widget->checked()); });
+				} else {
+					box->addRow(object_ptr<Ui::FlatLabel>(box, title, st::boxLabel));
+					if (type == "input" && field.value("secret").toBool()) {
+						const auto row = box->addRow(object_ptr<Ui::RpWidget>(box));
+						row->resize(row->width(), st::defaultInputField.heightMin);
+						const auto input = Ui::CreateChild<Ui::PasswordInput>(row, st::defaultInputField,
+							rpl::single(title), value.toString());
+						row->sizeValue() | rpl::on_next([=](QSize size) {
+							input->resize(size.width(), input->height());
+						}, row->lifetime());
+						input->setMaxLength(1024);
+						read->push_back([=] { values->insert(key, input->getLastText()); });
+					} else if (type == "input") {
+						const auto input = box->addRow(object_ptr<Ui::InputField>(box, st::defaultInputField,
+							Ui::InputField::Mode::NoNewlines, rpl::single(title), value.toString()));
+						input->setMaxLength(2048);
+						read->push_back([=] { values->insert(key, input->getLastText()); });
+					}
+				}
+				const auto help = field.value("subtext").toString();
+				if (!help.isEmpty()) {
+					box->addRow(object_ptr<Ui::FlatLabel>(box, help, st::boxLabel));
+				}
+			}
+			box->addButton(tr::lng_settings_save(), [=] {
+				if (runtime->commandsActive(account)) {
+					for (const auto &get : *read) {
+						get();
+					}
+					runtime->configure(*values);
+				}
+				box->closeBox();
+			});
+			box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+			connect(runtime, &Luna::Lifecycle::changed, box, [=] {
+				if (!runtime->commandsActive(account)) {
+					box->closeBox();
+				}
+			});
+		}));
+	});
 	const auto refresh = [=] {
 		const auto session = _window->account().maybeSession();
+		settings->setDisabled(!session || !runtime->commandsActive(session->uniqueId()));
 		view->setDisabled(!session || !runtime->viewingDeletedText(session->uniqueId()));
 		_create->setDisabled(runtime->busy() || !_path.isEmpty());
 		_choose->setDisabled(runtime->busy() || !_path.isEmpty());
@@ -223,25 +291,34 @@ void PluginControls::review(const QJsonObject &manifest) {
 	}
 	const auto permissions = manifest.value(u"permissions"_q).toArray();
 	const auto needsView = permissions == QJsonArray{ u"ui.deleted_text_view"_q };
+	const auto needsCommands = permissions == QJsonArray{ u"chat.commands"_q };
+	auto commands = QStringList();
+	for (const auto &value : manifest.value("commands").toArray()) {
+		commands.push_back(value.toString());
+	}
+	const auto bound = needsView || needsCommands;
 	const auto session = base::make_weak(_window->account().maybeSession());
-	if ((!permissions.isEmpty() && !needsView) || (needsView && !session)) {
-		_window->showToast(Text(needsView ? tr::lng_luna_deleted_signin : tr::lng_luna_blocked));
+	if ((!permissions.isEmpty() && !bound) || (bound && !session) || needsCommands != !commands.isEmpty()) {
+		_window->showToast(Text(bound ? tr::lng_luna_deleted_signin : tr::lng_luna_blocked));
 		return;
 	}
-	const auto grant = needsView
+	const auto grant = needsCommands
+		? (Text(tr::lng_luna_command_consent) + u"\n"_q + commands.join(u", "_q)
+			+ u"\n"_q + session->user()->name())
+		: needsView
 		? (Text(tr::lng_luna_deleted_consent) + u"\n"_q + session->user()->name())
 		: Text(tr::lng_luna_no_access);
 	_window->show(Ui::MakeConfirmBox({
 		.text = Text(tr::lng_luna_trust) + u"\n\n"_q + identity
 			+ u"\n\n"_q + grant,
 		.confirmed = crl::guard(this, [=] {
-			if (needsView && (!session || session.get() != _window->account().maybeSession())) {
+			if (bound && (!session || session.get() != _window->account().maybeSession())) {
 				_window->showToast(Text(tr::lng_luna_deleted_signin));
 				return;
 			}
 			const auto data = LogDirectory();
 			if (!Core::Quitting() && (data.isEmpty() || !Core::App().pluginLifecycle().enable(
-					PythonPath(), path, digest, data, needsView ? session->uniqueId() : 0))) {
+					PythonPath(), path, digest, data, bound ? session->uniqueId() : 0, commands))) {
 				_window->showToast(Text(tr::lng_luna_failed));
 			}
 		}),

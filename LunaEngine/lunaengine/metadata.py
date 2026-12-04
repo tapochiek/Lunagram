@@ -15,9 +15,9 @@ CATEGORIES = {
 }
 PERMISSIONS = {
     "messages.read", "messages.send", "messages.edit", "messages.delete", "history.read",
-    "ui.deleted_text_view", "account.read", "users.read", "media.access", "ui.modify", "clipboard.access", "api.request",
+    "chat.commands", "ui.deleted_text_view", "account.read", "users.read", "media.access", "ui.modify", "clipboard.access", "api.request",
 }
-LIST_FIELDS = {"__category__", "__permissions__", "__requirements__"}
+LIST_FIELDS = {"__commands__", "__category__", "__permissions__", "__requirements__"}
 FIELDS = LIST_FIELDS | {
     "__id__", "__name__", "__description__", "__author__", "__version__", "__icon__",
     "__app_version__", "__sdk_version__", "__min_version__", "__cover__", "__website__",
@@ -59,6 +59,11 @@ def _validate(fields: dict) -> None:
         raise MetadataError("missing or invalid __id__")
     if not fields.get("__name__", "").strip():
         raise MetadataError("missing or empty __name__")
+    commands = fields.get("__commands__", [])
+    if bool(commands) != ("chat.commands" in fields.get("__permissions__", [])):
+        raise MetadataError("chat.commands requires an explicit command list")
+    if len(commands) != len(set(commands)) or any(not re.fullmatch(r"\.[a-z][a-z0-9_]{0,23}", c) for c in commands):
+        raise MetadataError("invalid command name")
     fields.setdefault("__version__", "1.0")
     try:
         Version(fields["__version__"])

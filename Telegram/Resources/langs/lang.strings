@@ -9498,3 +9498,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_luna_deleted_empty" = "No eligible text messages have been deleted since activation.";
 "lng_luna_deleted_signin" = "Open Plugins in the signed-in account you want to use.";
 "lng_luna_deleted_consent" = "Allow the client to keep the last 50 deleted text messages in memory for the account below? Disabling the plugin or logging out clears them.";
+
+"lng_luna_command_settings" = "Plugin settings";
+"lng_luna_command_consent" = "Allow this plugin to receive the listed commands you send from this account and publish one formatted reply, optionally with a photo, to the originating chat?";

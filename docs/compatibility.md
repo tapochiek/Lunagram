@@ -23,3 +23,5 @@ The reference site currently lists SDK **1.4.4.3**, Python **3.11**, Chaquopy **
 The reference examples reviewed include the documented `.hello` rewrite, the account-bound update reply and the multi-file localized greeting. None has been executed in exteraGram during this work. [First Plugin](https://plugins.exteragram.app/docs/first-plugin) · [Multi-account](https://plugins.exteragram.app/docs/multi-account) · [Elyx Quick Start](https://plugins.exteragram.app/docs/elyx/quick-start)
 
 The account-bound deleted text viewer is a Lunagram extension in LunaAPI 0.1.0.dev3. The plugin requests a native viewer during load. Python receives no Telegram message objects. [Usage and retention](plugin-development.md#deleted-messages-viewer)
+
+Game Stat Informer uses an explicitly declared desktop command handler in dev4. The port retains the original command names, osu! rulesets, search and card logic. Qt renders the settings and progress notices. Images and text use the originating client's send path. Android/JVM imports and the general exteraGram outgoing hook are outside this interface. [Command API](api.md#desktop-chat-commands-lunaapi-010dev4)

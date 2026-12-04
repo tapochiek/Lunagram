@@ -23,8 +23,16 @@ class BasePlugin:
             raise PermissionError("Deleted message view requires desktop consent during load")
         self._deleted_view_requested = True
 
+    def notify(self, message: str) -> None:
+        if not hasattr(self, "_notice"):
+            raise RuntimeError("notify requires an active chat command")
+        self._notice(message)
+
+    def get_setting(self, key, default=None):
+        return getattr(self, "_command_settings", {}).get(key, default)
+
     def create_settings(self) -> list:
-        """Return settings descriptors. The foundation has no settings renderer."""
+        """Return native settings descriptors for an approved command plugin."""
         return []
 
     def log(self, message: str) -> None:

@@ -52,6 +52,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/sticker_set_box.h"
 #include "chat_helpers/message_field.h"
 #include "core/application.h"
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+#include "native/lifecycle.h"
+#include <QtCore/QBuffer>
+#include <QtGui/QImageReader>
+#endif
 #include "core/core_cloud_password.h"
 #include "data/business/data_shortcut_messages.h"
 #include "data/components/credits.h"
@@ -4469,8 +4474,15 @@ void ApiWrap::sendFile(
 		const QByteArray &fileContent,
 		SendMediaType type,
 		const SendAction &action) {
+	sendFileWithCaption(fileContent, type, action, {});
+}
+
+void ApiWrap::sendFileWithCaption(
+		const QByteArray &fileContent,
+		SendMediaType type,
+		const SendAction &action,
+		TextWithTags caption) {
 	const auto to = FileLoadTaskOptions(action);
-	auto caption = TextWithTags();
 	const auto spoiler = false;
 	_fileLoader->addTask(std::make_unique<FileLoadTask>(FileLoadTask::Args{
 		.session = &session(),
@@ -4800,6 +4812,105 @@ void ApiWrap::sendRichMessage(
 	};
 	performRequest(performRequest, richMessage, false);
 	finishForwarding(action);
+}
+
+bool ApiWrap::isPluginCommand(const QString &text) const {
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+	return Core::App().pluginLifecycle().matches(_session->uniqueId(), text.trimmed());
+#else
+	return false;
+#endif
+}
+
+void ApiWrap::sendComposeMessage(MessageToSend &&message, MsgId localId) {
+#ifdef LUNAGRAM_DESKTOP_PLUGINS
+	auto &runtime = Core::App().pluginLifecycle();
+	const auto account = _session->uniqueId();
+	if (isPluginCommand(message.textWithTags.text)) {
+		const auto weak = base::make_weak(_session.get());
+		const auto peerId = message.action.history->peer->id;
+		const auto notify = [=](QString text) {
+			if (weak) {
+				if (const auto show = ShowForPeer(weak->data().peer(peerId))) {
+					show->showToast(text);
+				}
+			}
+		};
+		const auto action = message.action;
+		const auto text = message.textWithTags.text.trimmed();
+		if (action.options.sendAs || action.options.starsApproved || action.options.price
+			|| action.options.shortcutId || action.options.suggest != SuggestOptions()
+			|| action.history->peer->starsPerMessageChecked() || _session->ephemeralMessages().wouldSend(message)) {
+			notify(u"Plugin commands are unavailable for this send mode."_q);
+			return;
+		}
+		const auto send = [=](QJsonObject card) {
+			if (!weak || Core::Quitting()) {
+				return;
+			}
+			const auto history = weak->data().historyLoaded(peerId);
+			if (!history || history != action.history || history->peer->starsPerMessageChecked()) {
+				return;
+			}
+			const auto topic = history->peer->forumTopicFor(action.replyTo.topicRootId);
+			if (!(topic ? Data::CanSendTexts(topic) : Data::CanSendTexts(history->peer))) {
+				return;
+			}
+			auto result = Api::MessageToSend(action);
+			result.action.clearDraft = false;
+			result.webPage.removed = true;
+			const auto body = card.value("text").toString();
+			if (body.trimmed().isEmpty() || body.size() > Data::PremiumLimits(weak.get()).messageLengthCurrent()) {
+				notify(u"Plugin could not produce a valid message."_q);
+				return;
+			}
+			auto entities = EntitiesInText();
+			for (const auto &tag : card.value("tags").toArray()) {
+				const auto v = tag.toArray();
+				if (v.size() != 3 || entities.size() >= 128) {
+					break;
+				}
+				const auto start = v[0].toInt(-1);
+				const auto size = v[1].toInt();
+				const auto kind = v[2].toString();
+				if (start < 0 || size < 1 || size > body.size() - start) {
+					continue;
+				}
+				const auto type = kind == u"b"_q ? EntityType::Bold
+					: kind == u"i"_q ? EntityType::Italic
+					: kind == u"code"_q ? EntityType::Code : EntityType::CustomUrl;
+				if (type != EntityType::CustomUrl || (kind.startsWith(u"https://"_q) && kind.size() <= 2048)) {
+					entities.emplace_back(type, start, size, type == EntityType::CustomUrl ? kind : QString());
+				}
+			}
+			std::sort(entities.begin(), entities.end(), [](const auto &a, const auto &b) {
+				return a.offset() != b.offset() ? a.offset() < b.offset() : a.length() > b.length();
+			});
+			result.textWithTags = { body, TextUtilities::ConvertEntitiesToTextTags(entities) };
+			const auto photo = QByteArray::fromBase64(card.value("photo").toString().toLatin1());
+			if (!photo.isEmpty() && photo.size() <= 2 * 1024 * 1024
+				&& body.size() <= Data::PremiumLimits(weak.get()).captionLengthCurrent()
+				&& Data::CanSendAnyOf(topic ? static_cast<Data::Thread*>(topic) : static_cast<Data::Thread*>(history), ChatRestriction::SendPhotos)) {
+				auto buffer = QBuffer();
+				buffer.setData(photo);
+				buffer.open(QIODevice::ReadOnly);
+				QImageReader reader(&buffer);
+				const auto format = reader.format();
+				const auto dimensions = reader.size();
+				if ((format == "jpeg" || format == "png") && !dimensions.isEmpty()
+					&& dimensions.width() <= 4096 && dimensions.height() <= 4096) {
+					weak->api().sendFileWithCaption(photo, SendMediaType::Photo, result.action, result.textWithTags);
+					return;
+				}
+			}
+			weak->api().sendMessage(std::move(result));
+		};
+		if (runtime.dispatch(account, text, send, notify)) {
+			return;
+		}
+	}
+#endif
+	sendMessage(std::move(message), localId);
 }
 
 void ApiWrap::sendMessage(

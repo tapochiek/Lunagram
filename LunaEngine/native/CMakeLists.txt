@@ -9,6 +9,9 @@ set_target_properties(luna_runtime PROPERTIES AUTOMOC ON AUTORCC ON POSITION_IND
 target_compile_features(luna_runtime PUBLIC cxx_std_17)
 target_include_directories(luna_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")
 target_link_libraries(luna_runtime PUBLIC Qt6::Core)
+if (WIN32)
+    target_link_libraries(luna_runtime PRIVATE crypt32)
+endif()
 
 if (LUNAGRAM_BUILD_LIFECYCLE_HOST OR CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_executable(LunaLifecycle main.cpp)
@@ -32,6 +35,12 @@ if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
         add_executable(luna_deleted_view_test deleted_view_test.cpp)
         set_target_properties(luna_deleted_view_test PROPERTIES AUTOMOC ON)
         target_link_libraries(luna_deleted_view_test PRIVATE luna_runtime Qt6::Test)
+        add_executable(luna_command_test command_test.cpp)
+        set_target_properties(luna_command_test PROPERTIES AUTOMOC ON)
+        target_link_libraries(luna_command_test PRIVATE luna_runtime Qt6::Test)
+        add_test(NAME chat_commands COMMAND luna_command_test)
+        set_tests_properties(chat_commands PROPERTIES TIMEOUT 45 ENVIRONMENT
+            "LUNA_TEST_PYTHON=${Python3_EXECUTABLE};LUNA_GAME_PLUGIN=${CMAKE_CURRENT_SOURCE_DIR}/../examples/game_stat_informer.plugin")
         add_test(NAME deleted_view COMMAND luna_deleted_view_test)
         set_tests_properties(deleted_view PROPERTIES TIMEOUT 45 ENVIRONMENT
             "LUNA_TEST_PYTHON=${Python3_EXECUTABLE};LUNA_VIEW_PLUGIN=${CMAKE_CURRENT_SOURCE_DIR}/../examples/deleted_text_view.plugin")
