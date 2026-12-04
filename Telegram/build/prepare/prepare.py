@@ -654,8 +654,11 @@ win:
         -DZLIB_MINIZIP_BUILD_SHARED=OFF ^
         -DZLIB_MINIZIP_BUILD_TESTING=OFF
     cmake --build . --config Debug
+    # The pinned Qt package helper requests the legacy static library name.
+    copy /Y Debug\\libzsd.lib Debug\\zlibstaticd.lib
 release:
     cmake --build . --config Release
+    copy /Y Release\\libzs.lib Release\\zlibstatic.lib
 mac:
     CFLAGS="$MIN_VER $UNGUARDED" LDFLAGS="$MIN_VER" ./configure \\
         --static \\
