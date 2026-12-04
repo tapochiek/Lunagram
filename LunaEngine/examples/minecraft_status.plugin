@@ -1,0 +1,89 @@
+from http.client import HTTPException
+from pathlib import Path
+import json
+import re
+import threading
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from base_plugin import BasePlugin
+
+__id__ = "minecraft_status"
+__name__ = "Minecraft Server Status"
+__description__ = "Check a Java Edition server via mcsrvstat.us and display its status in the plugin log."
+__version__ = "1.0.0"
+__platform__ = "lunagram"
+__category__ = ["tools"]
+
+CONFIG = Path(__file__).with_name("minecraft-server.txt")
+MAX_RESPONSE = 512 * 1024
+
+
+def read_server(path):
+    try:
+        with path.open("rb") as config:
+            raw = config.read(513)
+    except FileNotFoundError:
+        return "hypixel.net"
+    if len(raw) > 512:
+        raise ValueError("Server address is too long")
+    address = raw.decode("utf-8-sig").strip()
+    host, colon, port = address.partition(":")
+    label = r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+    if len(host) > 253 or not all(re.fullmatch(label, part) for part in host.split(".")):
+        raise ValueError("Expected a server hostname or IPv4 address")
+    if colon and (not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535):
+        raise ValueError("Invalid server port")
+    return address
+
+
+def fetch_status(address):
+    request = Request("https://api.mcsrvstat.us/3/" + address,
+                      headers={"User-Agent": "Lunagram-Minecraft-Status/1.0", "Accept": "application/json"})
+    with urlopen(request, timeout=6) as response:
+        payload = response.read(MAX_RESPONSE + 1)
+    if len(payload) > MAX_RESPONSE:
+        raise ValueError("Oversized response")
+    return json.loads(payload)
+
+
+def status_text(address, data):
+    if not isinstance(data, dict) or type(data.get("online")) is not bool:
+        raise ValueError("Missing server status")
+    if not data["online"]:
+        return f"{address} — офлайн по данным mcsrvstat.us"
+    players = data.get("players")
+    players = players if isinstance(players, dict) else {}
+    counts = [players.get(key) for key in ("online", "max")]
+    count = " / ".join(str(n) if type(n) is int and 0 <= n <= 2**31 - 1 else "?" for n in counts)
+    version = data.get("version")
+    if isinstance(version, str):
+        version = "".join(c if c.isprintable() else " " for c in version[:120]).strip()
+    else:
+        version = ""
+    return f"{address} — онлайн | игроки: {count} | версия: {version or 'не указана'}"
+
+
+class MinecraftStatus(BasePlugin):
+    def on_plugin_load(self):
+        self._stopped = threading.Event()
+        try:
+            address = read_server(CONFIG)
+        except (ValueError, OSError):
+            self.logger.warning("Проверьте minecraft-server.txt: нужен адрес сервера, например play.example.org:25565.")
+            return
+        self.logger.info("Запрашиваю %s через mcsrvstat.us…", address)
+        threading.Thread(target=self._check, args=(address,), daemon=True).start()
+
+    def _check(self, address):
+        try:
+            text = status_text(address, fetch_status(address))
+        except HTTPError as error:
+            text = f"{address} — сервис статуса вернул HTTP {error.code}. Попробуйте позже."
+        except (OSError, HTTPException, ValueError, RecursionError):
+            text = f"{address} — не удалось получить статус. Проверьте сеть или повторите позже."
+        if not self._stopped.is_set():
+            self.logger.info("%s", text)
+
+    def on_plugin_unload(self):
+        self._stopped.set()

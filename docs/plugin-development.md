@@ -21,3 +21,9 @@ The host exits with status 0 after all requested cycles complete, 1 on worker fa
 In a desktop build with plugin integration enabled, open **Settings → Plugins** and choose a local `.py` or `.plugin` file. Review its identity, path and SHA-256 before approving execution. The preview reads static declarations. A plugin requiring unsupported APIs, dependencies or version ranges can be reviewed but cannot be enabled. Changing the file after preview invalidates the approval.
 
 A successful approval enables the plugin for the current application session. Closing the settings page leaves it running. Reopen the page to disable it. The application requests unload during normal quit and retains Telegram Desktop's existing shutdown deadline. No approval or enablement survives a client restart. Logs are stored in `Lunagram/plugins/logs` under the OS generic data directory. The host exposes no Telegram session APIs in this stage.
+
+## Minecraft Server Status
+
+[Download the single-file example](../LunaEngine/examples/minecraft_status.plugin). In the Windows Plugin Workbench choose **Open plugin…**, select the file and approve it. The plugin sends one HTTPS request to mcsrvstat.us for the Java Edition server `hypixel.net`. Press **Refresh log** after a few seconds to see reachability, player counts and the reported version. A service error is shown separately from an offline result. The service may cache its answers.
+
+To check another server, save its hostname or IPv4 address and optional port on one line in a UTF-8 file called `minecraft-server.txt` beside the plugin. Disable and reopen the plugin to check again. The status service receives the configured address. The example runs with the standard library and has no Telegram account or chat dependency.
