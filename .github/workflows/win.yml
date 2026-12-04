@@ -300,12 +300,17 @@ jobs:
         run: |
           $repo = Join-Path $env:TBUILD $env:REPO_NAME
           $stage = New-Item -ItemType Directory -Path portable
-          Copy-Item "$repo/out/$env:LUNA_CONFIG/Lunagram.exe","$repo/LICENSE","$repo/LEGAL","$repo/LunaEngine/tests/fixtures/hello_world.plugin","$repo/LunaEngine/examples/deleted_text_view.plugin" $stage
+          Copy-Item "$repo/out/$env:LUNA_CONFIG/Lunagram.exe","$repo/LICENSE","$repo/LEGAL","$repo/LunaEngine/tests/fixtures/hello_world.plugin","$repo/LunaEngine/examples/deleted_text_view.plugin","$repo/LunaEngine/examples/game_stat_informer.plugin" $stage
           python -m pip wheel --no-deps --wheel-dir wheels "$repo/LunaEngine"
           if ($LASTEXITCODE -ne 0) { throw 'Wheel build failed' }
           & "$repo/LunaEngine/build-tools/windows-runtime.ps1" -EngineWheel (Get-Item wheels/lunagram_engine-*.whl).FullName -Destination "$stage/lunagram-runtime"
           & "$stage/lunagram-runtime/python.exe" -I -m lunaengine.preview "$stage/hello_world.plugin"
           if ($LASTEXITCODE -ne 0) { throw 'Bundled plugin preview failed' }
+          $game = & "$stage/lunagram-runtime/python.exe" -I -m lunaengine.preview "$stage/game_stat_informer.plugin" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $game.id -ne 'game_stat_informer' -or $game.rejection -or
+              ($game.commands -join ',') -ne '.mc,.osu,.osumap' -or ($game.permissions -join ',') -ne 'chat.commands') {
+            throw 'Game Stat Informer is incompatible with the bundled interpreter'
+          }
           # Check startup in a fresh copy, keeping all generated profile data out of the archive.
           $smoke = Join-Path $env:RUNNER_TEMP 'Lunagram startup test'
           Copy-Item $stage.FullName $smoke -Recurse

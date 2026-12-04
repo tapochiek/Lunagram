@@ -351,6 +351,9 @@ void Lifecycle::finish(int exitCode, QProcess::ExitStatus status) {
 		&& (_state != State::Unloading || !_acknowledged || !_pending.isEmpty()
 			|| status != QProcess::NormalExit || exitCode != 0)) {
 		error = QStringLiteral("Worker exited without completing the lifecycle.");
+		if (_reply) {
+			_notify(error);
+		}
 	}
 	clearView();
 	_state = State::Idle;

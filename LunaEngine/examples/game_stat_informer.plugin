@@ -369,7 +369,7 @@ class GameInformerPlugin(BasePlugin):
             return {"http_error_status": "parse"}
 
     def _is_api_error(self, data: Any) -> bool:
-        return not data or (isinstance(data, dict) and "http_error_status" in data)
+        return data is None or (isinstance(data, dict) and "http_error_status" in data)
 
     def _api_error_text(self, data: Any) -> str:
         code = data.get("http_error_status") if isinstance(data, dict) else "unknown"

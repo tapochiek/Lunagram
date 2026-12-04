@@ -69,6 +69,11 @@ class GameStatTest(unittest.TestCase):
                 self.assertNotIn("fixture", result["text"])
         self.plugin._http_post_json.assert_called_once()
 
+    def test_empty_recent_scores(self):
+        self.plugin._fetch_osu_profile = Mock(return_value={"id": 42, "username": "Player"})
+        self.plugin._osu_api_get = Mock(return_value=[])
+        self.assertIn("нет недавних скоров", self.plugin.handle_chat_command(".osu recent Player")["text"])
+
     def test_metadata_and_formatting(self):
         self.assertEqual(parse_metadata(EXAMPLE.read_bytes())["__commands__"], [".mc", ".osu", ".osumap"])
         self.plugin._send_result(None, "😀 <b>x&amp;y</b>")
