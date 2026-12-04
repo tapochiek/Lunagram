@@ -285,7 +285,7 @@ jobs:
         run: |
           $repo = Join-Path $env:TBUILD $env:REPO_NAME
           $stage = New-Item -ItemType Directory -Path portable
-          Copy-Item "$repo/out/$env:LUNA_CONFIG/Lunagram.exe","$repo/LICENSE","$repo/LEGAL","$repo/LunaEngine/tests/fixtures/hello_world.plugin" $stage
+          Copy-Item "$repo/out/$env:LUNA_CONFIG/Lunagram.exe","$repo/LICENSE","$repo/LEGAL","$repo/LunaEngine/tests/fixtures/hello_world.plugin","$repo/LunaEngine/examples/deleted_text_view.plugin" $stage
           python -m pip wheel --no-deps --wheel-dir wheels "$repo/LunaEngine"
           if ($LASTEXITCODE -ne 0) { throw 'Wheel build failed' }
           & "$repo/LunaEngine/build-tools/windows-runtime.ps1" -EngineWheel (Get-Item wheels/lunagram_engine-*.whl).FullName -Destination "$stage/lunagram-runtime"

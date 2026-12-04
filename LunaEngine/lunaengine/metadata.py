@@ -15,7 +15,7 @@ CATEGORIES = {
 }
 PERMISSIONS = {
     "messages.read", "messages.send", "messages.edit", "messages.delete", "history.read",
-    "account.read", "users.read", "media.access", "ui.modify", "clipboard.access", "api.request",
+    "ui.deleted_text_view", "account.read", "users.read", "media.access", "ui.modify", "clipboard.access", "api.request",
 }
 LIST_FIELDS = {"__category__", "__permissions__", "__requirements__"}
 FIELDS = LIST_FIELDS | {

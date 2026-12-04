@@ -2121,6 +2121,10 @@ void QuitAttempt() {
 }
 
 #ifdef LUNAGRAM_DESKTOP_PLUGINS
+Luna::Lifecycle *Application::existingPluginLifecycle() const {
+	return _private->plugins.get();
+}
+
 Luna::Lifecycle &Application::pluginLifecycle() {
 	if (!_private->plugins) {
 		_private->plugins = std::make_unique<Luna::Lifecycle>();

@@ -1,0 +1,15 @@
+from base_plugin import BasePlugin
+
+__id__ = "deleted_text_view"
+__name__ = "Deleted messages"
+__description__ = "View recently deleted text from the current account in Settings → Plugins."
+__version__ = "1.0.0"
+__platform__ = "lunagram"
+__sdk_version__ = ">=0.1.0.dev3"
+__category__ = ["chats"]
+__permissions__ = ["ui.deleted_text_view"]
+
+
+class DeletedTextView(BasePlugin):
+    def on_plugin_load(self):
+        self.enable_deleted_message_view()

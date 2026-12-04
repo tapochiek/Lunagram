@@ -21,3 +21,5 @@ The reference site currently lists SDK **1.4.4.3**, Python **3.11**, Chaquopy **
 | Catalog and DevServer | Unsupported in this stage | Public channels and Git indexes are catalog sources. The Android developer workflow uses ADB forwarding to a local socket and a separate debugging port. The inspector and lifecycle host operate without a listener. [Plugin Repositories](https://plugins.exteragram.app/docs/plugin-repositories) · [DevServer](https://plugins.exteragram.app/docs/dev-server) |
 
 The reference examples reviewed include the documented `.hello` rewrite, the account-bound update reply and the multi-file localized greeting. None has been executed in exteraGram during this work. [First Plugin](https://plugins.exteragram.app/docs/first-plugin) · [Multi-account](https://plugins.exteragram.app/docs/multi-account) · [Elyx Quick Start](https://plugins.exteragram.app/docs/elyx/quick-start)
+
+The account-bound deleted text viewer is a Lunagram extension in LunaAPI 0.1.0.dev3. The plugin requests a native viewer during load. Python receives no Telegram message objects. [Usage and retention](plugin-development.md#deleted-messages-viewer)

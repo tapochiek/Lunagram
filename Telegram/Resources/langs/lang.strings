@@ -9494,3 +9494,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_luna_no_logs" = "No plugin logs are available.";
 "lng_luna_create_failed" = "Choose a new, writable .plugin or .py file.";
 "lng_luna_running" = "Plugin loaded.";
+"lng_luna_deleted_view" = "View deleted messages";
+"lng_luna_deleted_empty" = "No eligible text messages have been deleted since activation.";
+"lng_luna_deleted_signin" = "Open Plugins in the signed-in account you want to use.";
+"lng_luna_deleted_consent" = "Allow the client to keep the last 50 deleted text messages in memory for the account below? Disabling the plugin or logging out clears them.";

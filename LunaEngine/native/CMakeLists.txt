@@ -29,6 +29,12 @@ if (CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
         add_executable(luna_workbench_test workbench_test.cpp)
         set_target_properties(luna_workbench_test PROPERTIES AUTOMOC ON)
         target_link_libraries(luna_workbench_test PRIVATE luna_workbench Qt6::Test)
+        add_executable(luna_deleted_view_test deleted_view_test.cpp)
+        set_target_properties(luna_deleted_view_test PROPERTIES AUTOMOC ON)
+        target_link_libraries(luna_deleted_view_test PRIVATE luna_runtime Qt6::Test)
+        add_test(NAME deleted_view COMMAND luna_deleted_view_test)
+        set_tests_properties(deleted_view PROPERTIES TIMEOUT 45 ENVIRONMENT
+            "LUNA_TEST_PYTHON=${Python3_EXECUTABLE};LUNA_VIEW_PLUGIN=${CMAKE_CURRENT_SOURCE_DIR}/../examples/deleted_text_view.plugin")
         add_test(NAME workbench COMMAND luna_workbench_test)
         set_tests_properties(workbench PROPERTIES TIMEOUT 45 ENVIRONMENT
             "QT_QPA_PLATFORM=offscreen;LUNA_TEST_PYTHON=${Python3_EXECUTABLE}")
