@@ -188,6 +188,21 @@ jobs:
           set CARGO_INCREMENTAL=0
           %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat ${{ env.LUNA_PORTABLE == 'true' && 'silent' || 'skip-release silent' }}
 
+      - name: Verify Qt's static zlib link input
+        if: env.LUNA_COMPILE_CHECK == 'true'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LibrariesPath "zlib/$env:LUNA_CONFIG"
+          $names = if ($env:LUNA_CONFIG -eq 'Debug') {
+            'libzsd.lib', 'zlibstaticd.lib'
+          } else {
+            'libzs.lib', 'zlibstatic.lib'
+          }
+          $hashes = foreach ($name in $names) {
+            (Get-FileHash -LiteralPath (Join-Path $dir $name) -ErrorAction Stop).Hash
+          }
+          if ($hashes[0] -ne $hashes[1]) { throw "Qt zlib input differs from the prepared $env:LUNA_CONFIG library." }
+
       - name: Read configuration matrix.
         shell: bash
         run: |
