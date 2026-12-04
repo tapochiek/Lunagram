@@ -14,7 +14,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/143797852458/logs" > "$RUNNER_TEMP/compiler.log"
+          gh api --allow-escape-sequences "repos/$GITHUB_REPOSITORY/actions/jobs/144788496405/logs" > "$RUNNER_TEMP/compiler.log"
           python - <<'PY'
           import os
           from pathlib import Path
@@ -42,12 +42,25 @@ jobs:
               "MSBuild subprocess failure": "error msb6006",
               "MSBuild code-generation failure": "error msb3073",
               "MSBuild child exited": "error msb4166",
-              "Build completed": "build succeeded.",
+              "Unknown compiler option": "error d8021",
+              "Missing compiler input": "error d8003",
+              "Link output locked": "error lnk1168",
+              "Linker out of heap": "error lnk1102",
+              "Linker out of disk": "error lnk1201",
+              "Unresolved external": "error lnk2001",
+              "External warnings treated as errors": "error c2220",
+              "MSBuild output unavailable": "error msb3491",
+              "Object format limit": "error c1128",
+              "MSBuild process launch failed": "error msb6003",
           }
+          import re
+          codes = set(re.findall(r"(?i)\berror (?:c\d{4}|lnk\d{4}|msb\d{4}|d\d{4})\b", log))
+          for code in sorted(codes):
+              print("Toolchain diagnostic:", code)
           for description, marker in signatures.items():
               if marker in log:
                   print(description)
-          for subject in ("settings_plugins.cpp", "settings_intro.cpp", "application.cpp", "example_plugin.cpp", "lifecycle.cpp", "preview.cpp", "lang_auto.cpp", "qrc_lunagram.cpp"):
+          for subject in ("settings_plugins.cpp", "settings_intro.cpp", "application.cpp", "example_plugin.cpp", "lifecycle.cpp", "preview.cpp", "lang_auto.cpp", "qrc_lunagram.cpp", "data_session.cpp", "main_account.cpp", "deleted_view_test.cpp", "lib_tgcalls.vcxproj", "telegram.vcxproj", "luna_runtime.vcxproj", "td_ui.vcxproj", "lib_ui.vcxproj"):
               if any(subject in line and "error " in line for line in log.splitlines()):
                   print("Error compiling " + subject)
           PY
