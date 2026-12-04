@@ -419,6 +419,8 @@ public:
 		std::shared_ptr<const Iv::RichPage> page,
 		const MTPInputRichMessage &richMessage,
 		SendAction action);
+	[[nodiscard]] bool isPluginCommand(const QString &text) const;
+	void sendComposeMessage(MessageToSend &&message, MsgId localId);
 	void sendMessage(
 		MessageToSend &&message,
 		std::optional<MsgId> localMessageId = std::nullopt);
@@ -501,6 +503,8 @@ public:
 		PeerId fromPeerId);
 
 private:
+	void sendFileWithCaption(const QByteArray &bytes, SendMediaType type,
+		const SendAction &action, TextWithTags caption);
 	struct MessageDataRequest {
 		using Callbacks = std::vector<Fn<void()>>;
 

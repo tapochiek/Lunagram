@@ -1,5 +1,8 @@
 #pragma once
 
+#include <QtCore/QJsonObject>
+#include <QtCore/QJsonArray>
+#include <functional>
 #include <QtCore/QProcess>
 #include <QtCore/QTimer>
 
@@ -29,7 +32,17 @@ public:
 		const QString &plugin,
 		const QString &approvedDigest,
 		const QString &logDirectory,
-		quint64 approvedViewAccount = 0);
+		quint64 approvedViewAccount = 0,
+		const QStringList &commands = {});
+	using Notice = std::function<void(QString)>;
+	using Reply = std::function<void(QJsonObject)>;
+	bool dispatch(quint64 account, const QString &text, Reply reply, Notice notify);
+	bool commandsActive(quint64 account) const;
+	QJsonArray settingsSchema() const { return _schema; }
+	QJsonObject commandSettings() const { return _settings; }
+	void configure(QJsonObject settings);
+	bool matches(quint64 account, const QString &text) const;
+
 	bool viewingDeletedText(quint64 account) const;
 	void recordDeletedText(quint64 account, const QString &chat, const QString &text);
 	QStringList deletedText(quint64 account) const;
@@ -41,6 +54,7 @@ public:
 Q_SIGNALS:
 	void changed();
 	void enabled();
+
 	void stopped(QString error);
 
 private:
@@ -60,6 +74,14 @@ private:
 	quint64 _viewAccount = 0;
 	bool _viewRequested = false;
 	QStringList _entries;
+	QStringList _commands;
+	QJsonArray _schema;
+	QJsonObject _settings;
+	QString _settingsGroup;
+	QString _request;
+	Reply _reply;
+	Notice _notify;
+	QTimer _commandDeadline;
 };
 
 } // namespace Luna

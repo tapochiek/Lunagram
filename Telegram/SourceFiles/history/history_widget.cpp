@@ -6134,7 +6134,8 @@ void HistoryWidget::sendTextWithTags(
 	const auto hasText = !message.textWithTags.text.trimmed().isEmpty();
 
 	auto wasScrollBottom = std::optional<int>();
-	if (hasText && message.webPage.url.isEmpty()) {
+	if (hasText && message.webPage.url.isEmpty()
+		&& !session().api().isPluginCommand(textWithTags.text)) {
 		auto from = Ui::PrepareTextSending(
 			_field,
 			textWithTags,
@@ -6155,7 +6156,7 @@ void HistoryWidget::sendTextWithTags(
 	// Just a flag not to drop reply info if we're not sending anything.
 	_justMarkingAsRead = !hasText
 		&& message.webPage.url.isEmpty();
-	session().api().sendMessage(std::move(message), nextLocalMessageId);
+	session().api().sendComposeMessage(std::move(message), nextLocalMessageId);
 	_justMarkingAsRead = false;
 
 	clearFieldText();

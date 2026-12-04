@@ -28,6 +28,7 @@ def preview(path: Path) -> dict:
         "version": metadata["__version__"],
         "permissions": metadata.get("__permissions__", []),
         "requirements": metadata.get("__requirements__", []),
+        **({"commands": metadata["__commands__"]} if "__commands__" in metadata else {}),
         "digest": hashlib.sha256(source).hexdigest(),
         "rejection": rejection,
     }

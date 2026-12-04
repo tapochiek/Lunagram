@@ -2759,7 +2759,8 @@ void ChatWidget::sendTextWithTags(
 
 	const auto field = _composeControls->fieldForMention();
 	auto wasScrollBottom = std::optional<int>();
-	if (field && hasText && message.webPage.url.isEmpty()) {
+	if (field && hasText && message.webPage.url.isEmpty()
+		&& !session().api().isPluginCommand(textWithTags.text)) {
 		auto from = Ui::PrepareTextSending(
 			field,
 			textWithTags,
@@ -2779,7 +2780,7 @@ void ChatWidget::sendTextWithTags(
 	const auto justMarkingAsRead = !hasText
 		&& message.webPage.url.isEmpty();
 	_justMarkingAsRead = justMarkingAsRead;
-	session().api().sendMessage(std::move(message), nextLocalMessageId);
+	session().api().sendComposeMessage(std::move(message), nextLocalMessageId);
 	_justMarkingAsRead = false;
 
 	_composeControls->clear(justMarkingAsRead);
