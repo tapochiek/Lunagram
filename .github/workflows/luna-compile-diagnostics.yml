@@ -74,4 +74,13 @@ jobs:
           for library in ('libzsd.lib', 'libzs.lib', 'zlibstaticd.lib', 'zlibstatic.lib', 'zlibd.lib', 'zlib.lib', 'zd.lib', 'z.lib', 'libz.lib', 'libzd.lib', 'atl.lib', 'atls.lib', 'avcodec.lib', 'dxcompiler.lib', 'ffmpeg.lib', 'lib_base.lib', 'lib_tgcalls.lib', 'lib_ui.lib', 'libavcodec.lib', 'libcrypto-3.lib', 'libeay32.lib', 'liblzma.lib', 'luna_runtime.lib', 'qt6core.lib', 'qt6cored.lib', 'qt6entrypoint.lib', 'qt6entrypointd.lib', 'qt6gui.lib', 'qt6guid.lib', 'qt6widgets.lib', 'qt6widgetsd.lib', 'qtmain.lib', 'qtmaind.lib', 'qwindows.lib', 'qwindowsd.lib', 'td_ui.lib', 'tg_owt.lib', 'tgvoip.lib', 'wallet_engine.lib'):
               if any(re.search(r"(?<![a-z0-9_])" + re.escape(library) + r"(?!\w)", line) for line in failure):
                   print("Missing public build input " + library)
+          # Cross-check architecture-specific link inputs against dependency build output.
+          for line in log.splitlines():
+              if "link.exe " in line and "zlibstaticd.lib" in line:
+                  print("Found final linker invocation")
+                  for arch in ("x86", "x64"):
+                      marker = "release-static/" + arch + "/lib/webp"
+                      if marker in line.replace(chr(92), "/"):
+                          print("Qt requests " + arch + " WebP")
+                  break
           PY
